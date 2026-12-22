@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#070a12">
+<title>Trono Eterno</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070a12;color:#f6f0e4;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#game{position:fixed;inset:0}
+canvas{display:block;width:100%;height:100%}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 25%,#262f47,#070a12 74%);z-index:20;text-align:center;padding:20px}
+#loading .card-start{max-width:480px;padding:24px 26px;border-radius:18px;background:rgba(12,17,30,.86);border:1px solid rgba(226,188,104,.45);box-shadow:0 20px 50px rgba(0,0,0,.65)}
+#loading h1{font-family:Georgia,serif;letter-spacing:.16em;font-size:clamp(26px,6vw,46px);color:#f0cf82;text-shadow:0 0 26px rgba(212,154,56,.5);margin:4px 0 10px}
+#loading p{color:#cbc6ba;max-width:430px;line-height:1.45;margin:0 auto 16px;font-size:13px}
+button{cursor:pointer;font-family:inherit}
+#start{border:1px solid #e4c376;background:linear-gradient(125deg,#9b6e28,#e5c578);color:#140f08;padding:12px 28px;border-radius:11px;font-weight:900;letter-spacing:.12em;font-size:13px;box-shadow:0 8px 24px rgba(229,197,120,.28)}
+#start:active{transform:scale(.97)}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+.top{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.panel{background:rgba(11,16,30,.78);border:1px solid rgba(212,168,84,.42);border-radius:12px;padding:8px 12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.brand{font-family:Georgia,serif;color:#f0cf82;letter-spacing:.12em;font-size:12px;font-weight:700}
+#quest{font-size:11.5px;margin-top:3px;color:#e7dcc4}
+.stats{min-width:154px;font-size:11px}
+.bar{height:7px;background:#252938;border-radius:8px;margin:3px 0 6px;overflow:hidden}
+.fill{height:100%;width:100%;background:linear-gradient(90deg,#9b1b2b,#f05454);transition:width .14s}
+#mana{background:linear-gradient(90deg,#1d5eb5,#62c4ff)}
+.hud-right-group{display:flex;align-items:flex-start;gap:8px}
+#muteBtn{pointer-events:auto;border:1px solid rgba(228,195,118,.55);background:rgba(15,22,38,.88);color:#f5de9e;border-radius:10px;padding:7px 10px;font-size:10px;font-weight:800;letter-spacing:.08em}
+#centerText{position:fixed;top:14%;left:50%;transform:translateX(-50%);font-family:Georgia,serif;color:#f5dc97;text-shadow:0 2px 16px rgba(0,0,0,.95);font-size:clamp(13px,3vw,19px);white-space:nowrap;opacity:.92;letter-spacing:.1em}
+#hint{position:fixed;bottom:136px;left:50%;transform:translateX(-50%);font-size:10.5px;color:#f2ead8;background:rgba(9,13,24,.78);border:1px solid rgba(255,255,255,.12);padding:6px 12px;border-radius:20px;white-space:nowrap}
+#controls{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+#stick{width:118px;height:118px;border-radius:50%;background:rgba(220,226,240,.12);border:1px solid rgba(255,255,255,.32);position:relative;pointer-events:auto;touch-action:none}
+#nub{position:absolute;width:46px;height:46px;left:35px;top:35px;border-radius:50%;background:rgba(224,199,138,.68);border:1px solid #faecc8;transition:transform .04s}
+.actions{display:grid;grid-template-columns:repeat(2,60px);gap:8px;pointer-events:auto}
+.act{height:56px;border-radius:50%;border:1px solid rgba(228,195,118,.78);background:linear-gradient(145deg,#38435e,#111726);color:#faecc8;font-weight:800;font-size:9.5px;letter-spacing:.04em;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+.act:active{transform:scale(.95)}
+.act.big{background:linear-gradient(145deg,#8a3240,#290f1b)}
+#desktop{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);font-size:10px;color:rgba(255,255,255,.64);white-space:nowrap}
+#toast{position:fixed;top:30%;left:50%;transform:translate(-50%,-50%);padding:11px 18px;background:rgba(11,16,30,.93);border:1px solid #cfa95e;border-radius:12px;display:none;text-align:center;font-family:Georgia,serif;color:#f5df9e;max-width:85%;line-height:1.35;box-shadow:0 12px 30px rgba(0,0,0,.55)}
+#cross{position:fixed;left:50%;top:50%;width:16px;height:16px;transform:translate(-50%,-50%);opacity:.35}
+#cross:before,#cross:after{content:"";position:absolute;background:#fff}
+#cross:before{width:1px;height:16px;left:7.5px}
+#cross:after{height:1px;width:16px;top:7.5px}
+#rotateNotice{display:none;position:fixed;inset:0;z-index:30;background:rgba(7,10,18,.96);place-items:center;text-align:center;padding:24px}
+#rotateNotice .box{max-width:340px;border:1px solid rgba(228,195,118,.5);background:#0d1322;border-radius:16px;padding:22px}
+#rotateNotice h2{font-family:Georgia,serif;color:#f0cf82;margin:0 0 8px;font-size:18px;letter-spacing:.12em}
+#rotateNotice p{color:#d1cbc0;font-size:13px;line-height:1.45;margin:0}
+@media (max-width:900px) and (orientation:portrait){
+  #rotateNotice{display:grid}
+}
+@media (max-height:520px){
+  #centerText{top:10%}
+  #hint{bottom:122px}
+  #stick{width:104px;height:104px}
+  #nub{width:40px;height:40px;left:31px;top:31px}
+  .actions{grid-template-columns:repeat(4,52px);gap:6px}
+  .act{width:52px;height:52px;font-size:8.5px}
+}
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="rotateNotice">
+  <div class="box">
+    <h2>GIRA TU IPHONE EN HORIZONTAL</h2>
+    <p>Trono Eterno está pensado para jugarse en horizontal para ver mejor el valle y usar los controles con comodidad.</p>
+  </div>
+</div>
+
+<div id="loading">
+  <div class="card-start">
+    <div style="font-size:11px;letter-spacing:.28em;color:#c7b286">UN MUNDO BAJO TU DOMINIO</div>
+    <h1>TRONO ETERNO</h1>
+    <p>Despierta como el soberano. Explora el valle oscuro, derrota a las 9 criaturas y haz que los reinos teman tu nombre.</p>
+    <button id="start">ENTRAR AL MUNDO</button>
+    <p style="margin-top:12px;margin-bottom:0"><small>Listo para GitHub Pages · Optimizado para iPhone Safari en horizontal</small></p>
+  </div>
+</div>
+
+<div id="hud">
+  <div class="top">
+    <div class="panel">
+      <div class="brand">TRONO ETERNO</div>
+      <div id="quest">MISIÓN · Derrota a 9 enemigos (0/9)</div>
+    </div>
+    <div class="hud-right-group">
+      <div class="panel stats">
+        VIDA <b id="hpnum">100</b>
+        <div class="bar"><div class="fill" id="hp"></div></div>
+        MANÁ <b id="mpnum">100</b>
+        <div class="bar"><div class="fill" id="mana"></div></div>
+        NV. 80 · SOBERANO
+      </div>
+      <button id="muteBtn" title="Activar o silenciar sonido">SONIDO: ON</button>
+    </div>
+  </div>
+  <div id="centerText">EL VALLE DE LAS SOMBRAS</div>
+  <div id="cross"></div>
+  <div id="hint">Joystick para moverte · Desliza para girar cámara</div>
+  <div id="controls">
+    <div id="stick"><div id="nub"></div></div>
+    <div class="actions">
+      <button class="act" id="jump">SALTAR</button>
+      <button class="act big" id="attack">ATAQUE</button>
+      <button class="act" id="spell">MAGIA</button>
+      <button class="act" id="world">OBJETO<br>MUNDIAL</button>
+    </div>
+  </div>
+  <div id="desktop">PC: WASD mover · ratón girar · Espacio saltar · F/clic atacar · Q magia · E objeto mundial</div>
+  <div id="toast"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+
+let scene,camera,renderer,player,playerRig,clock,enemies=[],particles=[],joy={x:0,y:0},keys={},yaw=0,pitch=.22,drag=null;
+let hp=100,mp=100,ac=0,sc=0,wc=0,toastT=0,walkPhase=0,isMoving=false,hitstop=0,camShake=0;
+let obstacles=[];
+let animationFrameId=null;
+
+// --- Sonido con Web Audio API (sin archivos externos) ---
+class SovereignAudio{
+  constructor(){
+    this.ctx=null;
+    this.muted=false;
+    this.ambientGain=null;
+    this.ambientStarted=false;
+  }
+  unlock(){
+    if(!this.ctx){
+      const AudioCtx=window.AudioContext||window.webkitAudioContext;
+      if(AudioCtx) this.ctx=new AudioCtx();
+    }
+    if(this.ctx && this.ctx.state==='suspended'){
+      this.ctx.resume().catch(()=>{});
+    }
+    if(this.ctx && !this.ambientStarted){
+      this.startAmbientWind();
+    }
+  }
+  toggleMute(){
+    this.unlock();
+    this.muted=!this.muted;
+    $('muteBtn').textContent=this.muted?'SONIDO: OFF':'SONIDO: ON';
+    if(this.ambientGain && this.ctx){
+      this.ambientGain.gain.setTargetAtTime(this.muted?0:0.016,this.ctx.currentTime,0.08);
+    }
+    say(this.muted?'Audio silenciado':'Audio del valle activado');
+  }
+  startAmbientWind(){
+    if(!this.ctx || this.ambientStarted) return;
+    this.ambientStarted=true;
+    const bufferSize=this.ctx.sampleRate*2;
+    const noiseBuffer=this.ctx.createBuffer(1,bufferSize,this.ctx.sampleRate);
+    const data=noiseBuffer.getChannelData(0);
+    let lastOut=0;
+    for(let i=0;i<bufferSize;i++){
+      const white=Math.random()*2-1;
+      data[i]=(lastOut+(0.02*white))/1.02;
+      lastOut=data[i];
+      data[i]*=2.6;
+    }
+    const source=this.ctx.createBufferSource();
+    source.buffer=noiseBuffer;
+    source.loop=true;
+
+    const filter=this.ctx.createBiquadFilter();
+    filter.type='lowpass';
+    filter.frequency.value=250;
+
+    const gain=this.ctx.createGain();
+    gain.gain.value=this.muted?0:0.016;
+    this.ambientGain=gain;
+
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    source.start();
+  }
+  tone(freq,endFreq,dur,type='triangle',peak=0.11){
+    if(this.muted || !this.ctx) return;
+    const now=this.ctx.currentTime;
+    const osc=this.ctx.createOscillator();
+    const gain=this.ctx.createGain();
+    osc.type=type;
+    osc.frequency.setValueAtTime(freq,now);
+    if(endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(24,endFreq),now+dur);
+    gain.gain.setValueAtTime(0.0001,now);
+    gain.gain.linearRampToValueAtTime(peak,now+0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001,now+dur);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now+dur+0.02);
+  }
+  step(){this.tone(105,62,0.05,'sine',0.035)}
+  jump(){this.tone(165,360,0.15,'triangle',0.085)}
+  attack(hitCount){
+    this.tone(hitCount?320:220,78,0.12,'sawtooth',hitCount?0.11:0.065);
+    if(hitCount) this.tone(120,42,0.15,'square',0.075);
+  }
+  spell(){
+    this.tone(280,740,0.26,'sine',0.1);
+    this.tone(185,95,0.32,'triangle',0.085);
+  }
+  worldItem(){
+    this.tone(90,34,0.52,'sawtooth',0.14);
+    this.tone(420,840,0.45,'sine',0.075);
+  }
+  hurt(){this.tone(140,48,0.2,'sawtooth',0.12)}
+  defeatEnemy(){this.tone(240,58,0.25,'triangle',0.1)}
+}
+const sfx=new SovereignAudio();
+
+// --- Texturas PBR limpias y ligeras ---
+function createStoneTexture(){
+  const c=document.createElement('canvas');
+  c.width=256;c.height=256;
+  const g=c.getContext('2d');
+  g.fillStyle='#4a4e59';
+  g.fillRect(0,0,256,256);
+  for(let i=0;i<1600;i++){
+    const x=Math.random()*256,y=Math.random()*256;
+    const v=56+Math.floor(Math.random()*42);
+    g.fillStyle=`rgba(${v},${v+2},${v+8},0.35)`;
+    g.fillRect(x,y,3,2);
+  }
+  g.strokeStyle='rgba(18,20,26,0.48)';
+  g.lineWidth=2;
+  for(let y=0;y<256;y+=32){
+    g.beginPath();g.moveTo(0,y);g.lineTo(256,y);g.stroke();
+    const offset=(y/32)%2===0?0:32;
+    for(let x=offset;x<256;x+=64){
+      g.beginPath();g.moveTo(x,y);g.lineTo(x,y+32);g.stroke();
+    }
+  }
+  const tex=new THREE.CanvasTexture(c);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+  tex.repeat.set(3,2);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createGroundTexture(){
+  const c=document.createElement('canvas');
+  c.width=256;c.height=256;
+  const g=c.getContext('2d');
+  g.fillStyle='#3b4639';
+  g.fillRect(0,0,256,256);
+  for(let i=0;i<2200;i++){
+    const x=Math.random()*256,y=Math.random()*256;
+    const r=Math.random();
+    g.fillStyle=r>0.5?'rgba(78,96,72,0.28)':'rgba(32,39,30,0.32)';
+    g.fillRect(x,y,2,2);
+  }
+  const tex=new THREE.CanvasTexture(c);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+  tex.repeat.set(38,38);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  return tex;
+}
+
+const stoneTex=createStoneTexture();
+const groundTex=createGroundTexture();
+
+const mat=(c,r=.75,m=0,extra={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...extra});
+function box(p,x,y,z,a,b,c,m){const o=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+function cyl(p,x,y,z,a,b,h,m,n=8){const o=new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,n),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+function ball(p,x,y,z,r,m){const o=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+function cone(p,x,y,z,r,h,m,n=6){const o=new THREE.Mesh(new THREE.ConeGeometry(r,h,n),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+
+function say(s){$('toast').textContent=s;$('toast').style.display='block';toastT=2.2}
+
+$('start').onclick=()=>{
+  sfx.unlock();
+  if(!window.THREE){
+    $('loading').innerHTML='<div class="card-start"><h1>NO SE PUDO CARGAR</h1><p>Comprueba tu conexión y vuelve a intentarlo.</p><button id="start" onclick="location.reload()">REINTENTAR</button></div>';
+    return;
+  }
+  $('loading').style.display='none';
+  $('hud').style.display='block';
+  init();
+};
+
+function init(){
+  if(animationFrameId) cancelAnimationFrame(animationFrameId);
+
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x636f82);
+  scene.fog=new THREE.FogExp2(0x636f82,.009);
+
+  camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,320);
+
+  const maxDpr=Math.min(devicePixelRatio||1,1.5);
+  renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+  renderer.setPixelRatio(maxDpr);
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.08;
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+
+  $('game').innerHTML='';
+  $('game').appendChild(renderer.domElement);
+
+  renderer.domElement.addEventListener('webglcontextlost',(e)=>{
+    e.preventDefault();
+    say('Contexto gráfico pausado… recuperando');
+  },false);
+
+  scene.add(new THREE.HemisphereLight(0xc8d4e6,0x2b2319,1.7));
+  const sun=new THREE.DirectionalLight(0xffd7a6,2.7);
+  sun.position.set(-40,70,30);
+  sun.castShadow=true;
+  sun.shadow.mapSize.set(1536,1536);
+  sun.shadow.camera.near=10;
+  sun.shadow.camera.far=180;
+  sun.shadow.camera.left=-60;
+  sun.shadow.camera.right=60;
+  sun.shadow.camera.top=60;
+  sun.shadow.camera.bottom=-60;
+  scene.add(sun);
+
+  const fill=new THREE.PointLight(0x4e70b5,28,90);
+  fill.position.set(8,12,-25);
+  scene.add(fill);
+
+  const castleLight=new THREE.PointLight(0xd4ac62,20,58);
+  castleLight.position.set(0,22,-92);
+  scene.add(castleLight);
+
+  hp=100;mp=100;ac=0;sc=0;wc=0;toastT=0;walkPhase=0;isMoving=false;hitstop=0;camShake=0;
+  enemies=[];particles=[];obstacles=[];
+  $('hpnum').textContent='100';$('hp').style.width='100%';
+  $('mpnum').textContent='100';$('mana').style.width='100%';
+  $('quest').textContent='MISIÓN · Derrota a 9 enemigos (0/9)';
+
+  buildWorld();
+  buildPlayer();
+  buildEnemies();
+  clock=new THREE.Clock();
+  setup();
+  window.onresize=resize;
+  animate();
+  say('El soberano ha despertado. El valle espera tus órdenes.');
+}
+
+function addObstacle(x,z,r){
+  obstacles.push({x,z,r});
+}
+
+function buildWorld(){
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(420,420),mat(0xffffff,.9,0,{map:groundTex}));
+  ground.rotation.x=-Math.PI/2;
+  ground.receiveShadow=true;
+  scene.add(ground);
+
+  const road=new THREE.Mesh(new THREE.PlaneGeometry(11,160),mat(0x5e574c,.85));
+  road.rotation.x=-Math.PI/2;
+  road.position.set(0,.03,-40);
+  scene.add(road);
+
+  for(let i=0;i<85;i++){
+    const x=(Math.random()-.5)*170;
+    const z=(Math.random()-.5)*170;
+    if(Math.abs(x)<10&&z<25&&z>-100)continue;
+    const h=3.2+Math.random()*8;
+    const trunkR=.28+.1*Math.random();
+    cyl(scene,x,h*.22,z,trunkR,.42,h*.45,mat(0x2a2118),6);
+    const crown=ball(scene,x,h*.68,z,1.4+Math.random()*2.2,mat(Math.random()>.55?0x1f362b:0x2d4033));
+    crown.scale.y=1.35+Math.random()*.3;
+    addObstacle(x,z,trunkR+0.35);
+  }
+
+  for(let i=0;i<18;i++){
+    const m=new THREE.Mesh(new THREE.ConeGeometry(12+Math.random()*14,26+Math.random()*28,5),mat(0x4d5766,.88));
+    m.position.set((i-9)*19,11,-125-Math.random()*30);
+    scene.add(m);
+  }
+
+  const stone=mat(0xffffff,.68,.16,{map:stoneTex});
+  const dark=mat(0x1c1d24,.65);
+  const gold=mat(0xa67f3e,.38,.58);
+
+  box(scene,0,7.5,-92,32,15,18,stone);
+  box(scene,0,16,-92,24,3.5,16,dark);
+  addObstacle(0,-92,16);
+
+  for(const x of [-13,-6.5,6.5,13]){
+    cyl(scene,x,12.5,-92,3.1,3.5,24,stone,8);
+    const roof=new THREE.Mesh(new THREE.ConeGeometry(4.1,7.5,7),dark);
+    roof.position.set(x,28.5,-92);
+    scene.add(roof);
+    cyl(scene,x,23,-92,3.2,3.2,.4,gold,8);
+  }
+
+  box(scene,0,3.8,-80.5,7.5,7.5,1.8,dark);
+  box(scene,0,6.5,-79.4,2.8,4.5,.25,gold);
+
+  for(const s of [-1,1]){
+    for(let i=0;i<4;i++){
+      const x=s*(21+i*7.5);
+      const z=-28-i*16;
+      box(scene,x,2.8,z,4.6,5.5,4.6,stone);
+      cyl(scene,x,7.2,z,2,2.4,3.6,stone,6);
+      addObstacle(x,z,2.7);
+    }
+  }
+
+  for(let i=0;i<110;i++){
+    const x=(Math.random()-.5)*140;
+    const z=(Math.random()-.5)*140;
+    if(Math.abs(x)<8)continue;
+    const r=.28+Math.random()*1.1;
+    const rock=ball(scene,x,r*.4,z,r,mat(0x585651,.85));
+    rock.scale.y=.5+Math.random()*.25;
+    if(r>0.72) addObstacle(x,z,r*0.85);
+  }
+}
+
+function buildPlayer(){
+  player=new THREE.Group();
+  scene.add(player);
+  player.position.set(0,0,14);
+  player.userData={vy:0,stepAcc:0};
+
+  playerRig=new THREE.Group();
+  player.add(playerRig);
+
+  const black=mat(0x12141c,.4,.25);
+  const robe=mat(0x1a1220,.55);
+  const cape=mat(0x32111a,.6);
+  const bone=mat(0xd8d2c5,.55);
+  const gold=mat(0xc99f4e,.28,.68);
+  const eye=mat(0x9e1122,.3,.1);
+
+  box(playerRig,0,1.35,0,.85,1.35,.5,robe);
+  box(playerRig,0,1.5,.26,.65,.7,.1,gold);
+
+  const head=ball(playerRig,0,2.32,0,.32,bone);
+  head.scale.set(.82,1.12,.78);
+
+  ball(playerRig,-.13,2.38,.26,.055,eye);
+  ball(playerRig,.13,2.38,.26,.055,eye);
+
+  const leftArm=new THREE.Group();
+  leftArm.position.set(-.32,1.65,0);
+  box(leftArm,0,-.35,0,.22,.7,.24,black);
+  box(leftArm,0,-.85,0,.2,.55,.22,black);
+  ball(leftArm,0,-1.15,0,.14,bone);
+  playerRig.add(leftArm);
+
+  const rightArm=new THREE.Group();
+  rightArm.position.set(.32,1.65,0);
+  box(rightArm,0,-.35,0,.22,.7,.24,black);
+  box(rightArm,0,-.85,0,.2,.55,.22,black);
+  ball(rightArm,0,-1.15,0,.14,bone);
+  const staff=cyl(rightArm,.22,-.35,.15,.04,.04,1.1,gold,6);
+  staff.rotation.z=-.35;
+  ball(rightArm,.39,.25,.22,.16,mat(0x4f72ff,.2,.3));
+  playerRig.add(rightArm);
+
+  const leftLeg=new THREE.Group();
+  leftLeg.position.set(-.18,.75,0);
+  box(leftLeg,0,-.25,0,.24,.7,.28,black);
+  ball(leftLeg,0,-.65,0,.16,mat(0x0e0f14));
+  playerRig.add(leftLeg);
+
+  const rightLeg=new THREE.Group();
+  rightLeg.position.set(.18,.75,0);
+  box(rightLeg,0,-.25,0,.24,.7,.28,black);
+  ball(rightLeg,0,-.65,0,.16,mat(0x0e0f14));
+  playerRig.add(rightLeg);
+
+  const cloak=new THREE.Mesh(new THREE.ConeGeometry(.78,1.85,6),cape);
+  cloak.position.set(0,1.15,-.38);
+  cloak.rotation.x=Math.PI;
+  playerRig.add(cloak);
+
+  cyl(playerRig,0,2.68,0,.28,.24,.1,gold,8);
+  for(let i=0;i<6;i++){
+    const a=i/6*Math.PI*2;
+    cone(playerRig,Math.cos(a)*.22,2.88,Math.sin(a)*.22,.055,.28,gold,4);
+  }
+
+  playerRig.userData={leftArm,rightArm,leftLeg,rightLeg,cloak,attackSwing:0};
+}
+
+function buildEnemies(){
+  for(let i=0;i<9;i++){
+    const e=new THREE.Group();
+    const cols=[0x4d663a,0x694c43,0x464d61];
+    const m=mat(cols[i%3],.7);
+    let ex=(Math.random()-.5)*38;
+    let ez=-8-Math.random()*58;
+    if(Math.hypot(ex,ez-14)<6) ex+=10;
+    e.position.set(ex,0,ez);
+
+    box(e,0,.95,0,.78,1.2,.5,m);
+    ball(e,0,1.8,0,.38,m);
+    for(const s of [-1,1]){
+      ball(e,s*.14,1.85,.3,.06,mat(0xff2a2a,.3));
+      box(e,s*.5,.95,0,.2,.8,.22,m);
+      box(e,s*.2,.32,0,.25,.65,.28,m);
+    }
+    e.userData={hp:60,dead:false,phase:Math.random()*6,vx:0,vz:0};
+    scene.add(e);
+    enemies.push(e);
+  }
+}
+
+function resolveHorizontalCollisions(pos,radius){
+  pos.x=Math.max(-95,Math.min(95,pos.x));
+  pos.z=Math.max(-115,Math.min(55,pos.z));
+  for(let i=0;i<obstacles.length;i++){
+    const ob=obstacles[i];
+    const dx=pos.x-ob.x;
+    const dz=pos.z-ob.z;
+    const dist=Math.hypot(dx,dz);
+    const minDist=radius+ob.r;
+    if(dist>0.0001 && dist<minDist){
+      const push=minDist-dist;
+      pos.x+=(dx/dist)*push;
+      pos.z+=(dz/dist)*push;
+    }
+  }
+}
+
+function hit(e,n){
+  e.userData.hp-=n;
+  e.scale.set(1.12,1.12,1.12);
+  setTimeout(()=>{if(e)e.scale.set(1,1,1)},95);
+  if(e.userData.hp<=0){
+    e.userData.dead=true;
+    e.visible=false;
+    sfx.defeatEnemy();
+    spawnBurst(e.position.x,1.2,e.position.z,0xd89f4e,12);
+    const killed=enemies.filter(x=>x.userData.dead).length;
+    $('quest').textContent='MISIÓN · Derrota a 9 enemigos ('+killed+'/9)';
+    if(killed===9) say('El valle ha sido sometido. El soberano reina.');
+  }
+}
+
+function spawnBurst(x,y,z,colorHex,count){
+  for(let i=0;i<count;i++){
+    const a=Math.random()*Math.PI*2;
+    const spd=1.8+Math.random()*4.2;
+    const mesh=new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.14+Math.random()*0.12,0),
+      new THREE.MeshBasicMaterial({color:colorHex,transparent:true,opacity:0.9})
+    );
+    mesh.position.set(x,y,z);
+    scene.add(mesh);
+    particles.push({
+      o:mesh,
+      l:0.35+Math.random()*0.25,
+      maxL:0.6,
+      vx:Math.cos(a)*spd,
+      vy:1.5+Math.random()*3.2,
+      vz:Math.sin(a)*spd,
+      type:'spark'
+    });
+  }
+}
+
+function attack(){
+  sfx.unlock();
+  if(ac>0)return;
+  ac=.46;
+  playerRig.userData.attackSwing=1;
+
+  let hits=0;
+  const direction=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+  for(const e of enemies){
+    if(e.userData.dead)continue;
+    const d=e.position.distanceTo(player.position);
+    const to=e.position.clone().sub(player.position).normalize();
+    if(d<5.3&&direction.dot(to)>.1){
+      hit(e,30);
+      spawnBurst(e.position.x,1.1,e.position.z,0xffd27d,6);
+      hits++;
+    }
+  }
+  sfx.attack(hits);
+  if(hits>0){
+    hitstop=0.025;
+    camShake=Math.max(camShake,0.16);
+  }
+  say(hits?'¡Golpe certero! '+hits+' enemigo(s)':'Corte del soberano');
+}
+
+function spell(){
+  sfx.unlock();
+  if(sc>0||mp<18)return;
+  sc=1.75;
+  mp=Math.max(0,mp-18);
+  $('mpnum').textContent=Math.floor(mp);
+  $('mana').style.width=mp+'%';
+  sfx.spell();
+
+  const p=new THREE.Mesh(new THREE.SphereGeometry(.9,14,12),new THREE.MeshBasicMaterial({color:0x5aaaff,transparent:true,opacity:.75}));
+  p.position.copy(player.position);
+  p.position.y=1.6;
+  scene.add(p);
+  particles.push({o:p,l:.65,type:'spell'});
+
+  const light=new THREE.PointLight(0x4a9aff,60,18);
+  light.position.copy(p.position);
+  scene.add(light);
+  particles.push({o:light,l:.5,type:'light'});
+
+  let hits=0;
+  for(const e of enemies){
+    if(!e.userData.dead&&e.position.distanceTo(player.position)<13){
+      hit(e,45);
+      spawnBurst(e.position.x,1.2,e.position.z,0x64b5ff,7);
+      hits++;
+    }
+  }
+  if(hits>0) camShake=Math.max(camShake,0.2);
+  say(hits?'MAGIA OSCURA · '+hits+' objetivos':'MAGIA OSCURA · El aire se estremece');
+}
+
+function worldItem(){
+  sfx.unlock();
+  if(wc>0)return;
+  wc=10.5;
+  sfx.worldItem();
+  camShake=Math.max(camShake,0.34);
+
+  const l=new THREE.PointLight(0x9d55ff,160,55);
+  l.position.copy(player.position);
+  l.position.y=4.5;
+  scene.add(l);
+  particles.push({o:l,l:1.1,type:'light'});
+
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(4,0.15,8,32),new THREE.MeshBasicMaterial({color:0xb070ff,transparent:true,opacity:.75}));
+  ring.position.copy(player.position);
+  ring.position.y=.3;
+  ring.rotation.x=Math.PI/2;
+  scene.add(ring);
+  particles.push({o:ring,l:.9,type:'ring'});
+
+  for(const e of enemies){
+    if(!e.userData.dead&&e.position.distanceTo(player.position)<23){
+      hit(e,65);
+      spawnBurst(e.position.x,1.3,e.position.z,0xb97aff,8);
+    }
+  }
+  say('OBJETO MUNDIAL ACTIVADO · La realidad se inclina ante ti');
+}
+
+function jump(){
+  sfx.unlock();
+  if(player.position.y>0.05)return;
+  player.userData.vy=.175;
+  sfx.jump();
+  say('Salto del soberano');
+}
+
+function setup(){
+  const st=$('stick'),nub=$('nub');
+  let active=false,origin={x:0,y:0};
+
+  st.onpointerdown=e=>{
+    sfx.unlock();
+    active=true;
+    st.setPointerCapture(e.pointerId);
+    const r=st.getBoundingClientRect();
+    origin={x:r.left+r.width/2,y:r.top+r.height/2};
+    move(e);
+  };
+  st.onpointermove=e=>{if(active)move(e)};
+  function move(e){
+    const dx=e.clientX-origin.x,dy=e.clientY-origin.y;
+    const l=Math.hypot(dx,dy),k=Math.min(1,l/42);
+    joy.x=dx/(l||1)*k;
+    joy.y=dy/(l||1)*k;
+    nub.style.transform=`translate(${joy.x*34}px,${joy.y*34}px)`;
+  }
+  function end(){active=false;joy.x=joy.y=0;nub.style.transform='translate(0,0)'}
+  st.onpointerup=end;st.onpointercancel=end;
+
+  renderer.domElement.onpointerdown=e=>{
+    sfx.unlock();
+    if(e.pointerType==='mouse')drag={x:e.clientX,y:e.clientY};
+  };
+  renderer.domElement.onpointermove=e=>{
+    if(drag){
+      yaw-=(e.clientX-drag.x)*.0055;
+      pitch=Math.max(-.08,Math.min(.62,pitch+(e.clientY-drag.y)*.0028));
+      drag={x:e.clientX,y:e.clientY};
+    }
+  };
+  window.onpointerup=()=>drag=null;
+
+  window.onkeydown=e=>{
+    sfx.unlock();
+    keys[e.key.toLowerCase()]=true;
+    if(e.code==='Space'){e.preventDefault();jump()}
+    if(e.key.toLowerCase()==='q')spell();
+    if(e.key.toLowerCase()==='f')attack();
+    if(e.key.toLowerCase()==='e')worldItem();
+  };
+  window.onkeyup=e=>keys[e.key.toLowerCase()]=false;
+
+  $('attack').onclick=attack;
+  $('spell').onclick=spell;
+  $('jump').onclick=jump;
+  $('world').onclick=worldItem;
+  $('muteBtn').onclick=()=>sfx.toggleMute();
+
+  let sw=null;
+  document.addEventListener('touchstart',e=>{
+    const t=e.changedTouches[0];
+    if(t.clientX>innerWidth*.38&&t.clientY<innerHeight-140)sw={x:t.clientX,y:t.clientY};
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(sw){
+      const t=e.changedTouches[0];
+      yaw-=(t.clientX-sw.x)*.0075;
+      pitch=Math.max(-.08,Math.min(.62,pitch+(t.clientY-sw.y)*.003));
+      sw={x:t.clientX,y:t.clientY};
+    }
+  },{passive:true});
+  document.addEventListener('touchend',()=>sw=null);
+}
+
+function resize(){
+  if(!camera||!renderer)return;
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+}
+
+function animate(){
+  animationFrameId=requestAnimationFrame(animate);
+  const rawDt=clock.getDelta();
+  const dt=Math.min(rawDt,.04);
+  const t=clock.elapsedTime;
+
+  if(hitstop>0){
+    hitstop=Math.max(0,hitstop-dt);
+    renderer.render(scene,camera);
+    return;
+  }
+
+  ac=Math.max(0,ac-dt);
+  sc=Math.max(0,sc-dt);
+  wc=Math.max(0,wc-dt);
+  camShake=Math.max(0,camShake-dt*1.4);
+  if(toastT>0&&(toastT-=dt)<=0)$('toast').style.display='none';
+
+  let f=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)-joy.y;
+  let s=(keys.d||keys.arrowright?1:0)+(keys.a||keys.arrowleft?-1:0)+joy.x;
+  const L=Math.hypot(f,s);
+  isMoving=L>.1;
+
+  const rigData=playerRig.userData;
+  if(isMoving){
+    f/=Math.max(1,L);s/=Math.max(1,L);
+    const dx=Math.sin(yaw)*(-f)+Math.cos(yaw)*s;
+    const dz=Math.cos(yaw)*(-f)-Math.sin(yaw)*s;
+    player.position.x+=dx*dt*9.5;
+    player.position.z+=dz*dt*9.5;
+    resolveHorizontalCollisions(player.position,0.65);
+
+    const targetYaw=Math.atan2(dx,dz);
+    let diff=targetYaw-player.rotation.y;
+    while(diff>Math.PI)diff-=Math.PI*2;
+    while(diff<-Math.PI)diff+=Math.PI*2;
+    player.rotation.y+=diff*Math.min(1,dt*14);
+
+    walkPhase+=dt*9.5;
+    if(player.position.y<=0.03){
+      player.userData.stepAcc=(player.userData.stepAcc||0)+dt*9.5;
+      if(player.userData.stepAcc>=Math.PI){
+        player.userData.stepAcc-=Math.PI;
+        sfx.step();
+      }
+    }
+    rigData.leftLeg.rotation.x=Math.sin(walkPhase)*.55;
+    rigData.rightLeg.rotation.x=-Math.sin(walkPhase)*.55;
+    rigData.leftArm.rotation.x=-Math.sin(walkPhase)*.35;
+    rigData.rightArm.rotation.x=Math.sin(walkPhase)*.35;
+    rigData.cloak.rotation.x=Math.PI+0.12+Math.abs(Math.cos(walkPhase))*.1;
+    playerRig.position.y=Math.abs(Math.sin(walkPhase))*.055;
+  }else{
+    rigData.leftLeg.rotation.x*=.82;
+    rigData.rightLeg.rotation.x*=.82;
+    rigData.leftArm.rotation.x*=.82;
+    rigData.rightArm.rotation.x*=.82;
+    rigData.cloak.rotation.x+=(Math.PI-rigData.cloak.rotation.x)*.15;
+    playerRig.position.y*=.82;
+  }
+
+  if(rigData.attackSwing>0){
+    rigData.attackSwing=Math.max(0,rigData.attackSwing-dt*3.5);
+    const sAng=Math.sin((1-rigData.attackSwing)*Math.PI);
+    rigData.rightArm.rotation.x=-1.15*sAng;
+    playerRig.rotation.x=-0.12*sAng;
+  }else{
+    playerRig.rotation.x*=.82;
+  }
+
+  let vy=player.userData.vy||0;
+  if(vy!==0||player.position.y>0.005){
+    player.position.y+=vy*dt*60;
+    vy-=.0115*dt*60;
+    if(player.position.y<=0){player.position.y=0;vy=0}
+    player.userData.vy=vy;
+  }
+
+  const camDist=9.5;
+  const shX=camShake>0?(Math.random()-.5)*camShake:0;
+  const shY=camShake>0?(Math.random()-.5)*camShake:0;
+  camera.position.set(
+    player.position.x+Math.sin(yaw)*camDist+shX,
+    player.position.y+4.2+pitch*7.5+shY,
+    player.position.z+Math.cos(yaw)*camDist
+  );
+  camera.lookAt(player.position.x,player.position.y+1.4,player.position.z-1.5);
+
+  for(let i=0;i<enemies.length;i++){
+    const e=enemies[i];
+    if(e.userData.dead)continue;
+    const d=e.position.distanceTo(player.position);
+    e.position.y=Math.sin(t*2.1+e.userData.phase)*.055;
+    if(d<17){
+      const v=player.position.clone().sub(e.position);
+      v.y=0;
+      if(v.lengthSq()>0.0001) v.normalize();
+
+      for(let j=0;j<enemies.length;j++){
+        if(i===j||enemies[j].userData.dead)continue;
+        const sep=e.position.clone().sub(enemies[j].position);
+        sep.y=0;
+        const sd=sep.length();
+        if(sd>0.001 && sd<1.6){
+          e.position.addScaledVector(sep.normalize(),(1.6-sd)*dt*2.5);
+        }
+      }
+
+      e.position.addScaledVector(v,dt*(d>2.4?1.6:0));
+      resolveHorizontalCollisions(e.position,0.55);
+      e.rotation.y=Math.atan2(v.x,v.z);
+
+      if(d<2.4&&Math.random()<.007){
+        hp=Math.max(0,hp-6);
+        $('hpnum').textContent=hp;
+        $('hp').style.width=hp+'%';
+        sfx.hurt();
+        camShake=Math.max(camShake,0.18);
+        if(hp<=0){
+          hp=100;
+          player.position.set(0,0,14);
+          player.userData.vy=0;
+          $('hpnum').textContent=100;
+          $('hp').style.width='100%';
+          say('Has caído… pero el soberano no conoce la muerte.');
+        }
+      }
+    }
+  }
+
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+    p.l-=dt;
+    if(p.type==='spark'){
+      p.o.position.x+=p.vx*dt;
+      p.o.position.y+=p.vy*dt;
+      p.o.position.z+=p.vz*dt;
+      p.vy-=9.8*dt;
+      p.o.rotation.x+=6*dt;
+      p.o.rotation.y+=6*dt;
+      p.o.material.opacity=Math.max(0,p.l/p.maxL);
+    }else if(p.o.isMesh){
+      if(p.type==='spell'){
+        p.o.scale.multiplyScalar(1+dt*2.8);
+        p.o.material.opacity=Math.max(0,p.l*1.2);
+      }else if(p.type==='ring'){
+        p.o.scale.multiplyScalar(1+dt*1.6);
+        p.o.material.opacity=Math.max(0,p.l);
+      }
+    }else{
+      p.o.intensity=Math.max(0,p.l*140);
+    }
+    if(p.l<=0){
+      scene.remove(p.o);
+      if(p.o.geometry) p.o.geometry.dispose();
+      if(p.o.material) p.o.material.dispose();
+      particles.splice(i,1);
+    }
+  }
+
+  renderer.render(scene,camera);
+}
+})();
+</script>
+</body>
+</html>
