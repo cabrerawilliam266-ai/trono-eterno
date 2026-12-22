@@ -1,0 +1,1093 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#070a12">
+<title>Trono Eterno</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070a12;color:#f6f0e4;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#game{position:fixed;inset:0}
+canvas{display:block;width:100%;height:100%}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 25%,#262f47,#070a12 74%);z-index:20;text-align:center;padding:20px}
+#loading .card-start{max-width:490px;padding:24px 26px;border-radius:18px;background:rgba(12,17,30,.88);border:1px solid rgba(226,188,104,.48);box-shadow:0 20px 50px rgba(0,0,0,.65)}
+#loading h1{font-family:Georgia,serif;letter-spacing:.16em;font-size:clamp(26px,6vw,46px);color:#f0cf82;text-shadow:0 0 26px rgba(212,154,56,.5);margin:4px 0 10px}
+#loading p{color:#cbc6ba;max-width:440px;line-height:1.45;margin:0 auto 16px;font-size:13px}
+button{cursor:pointer;font-family:inherit}
+#start{border:1px solid #e4c376;background:linear-gradient(125deg,#9b6e28,#e5c578);color:#140f08;padding:12px 28px;border-radius:11px;font-weight:900;letter-spacing:.12em;font-size:13px;box-shadow:0 8px 24px rgba(229,197,120,.28)}
+#start:active{transform:scale(.97)}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+.top{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.panel{background:rgba(11,16,30,.78);border:1px solid rgba(212,168,84,.42);border-radius:12px;padding:8px 12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.brand{font-family:Georgia,serif;color:#f0cf82;letter-spacing:.12em;font-size:12px;font-weight:700}
+#quest{font-size:11.5px;margin-top:3px;color:#e7dcc4}
+.stats{min-width:154px;font-size:11px}
+.bar{height:7px;background:#252938;border-radius:8px;margin:3px 0 6px;overflow:hidden}
+.fill{height:100%;width:100%;background:linear-gradient(90deg,#9b1b2b,#f05454);transition:width .14s}
+#mana{background:linear-gradient(90deg,#1d5eb5,#62c4ff)}
+.hud-right-group{display:flex;align-items:flex-start;gap:8px}
+#muteBtn{pointer-events:auto;border:1px solid rgba(228,195,118,.55);background:rgba(15,22,38,.88);color:#f5de9e;border-radius:10px;padding:7px 10px;font-size:10px;font-weight:800;letter-spacing:.08em}
+#centerText{position:fixed;top:13%;left:50%;transform:translateX(-50%);font-family:Georgia,serif;color:#f5dc97;text-shadow:0 2px 16px rgba(0,0,0,.95);font-size:clamp(13px,3vw,19px);white-space:nowrap;opacity:.92;letter-spacing:.1em}
+#hint{position:fixed;bottom:136px;left:50%;transform:translateX(-50%);font-size:10.5px;color:#f2ead8;background:rgba(9,13,24,.78);border:1px solid rgba(255,255,255,.12);padding:6px 12px;border-radius:20px;white-space:nowrap}
+#controls{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+#stick{width:118px;height:118px;border-radius:50%;background:rgba(220,226,240,.12);border:1px solid rgba(255,255,255,.32);position:relative;pointer-events:auto;touch-action:none}
+#nub{position:absolute;width:46px;height:46px;left:35px;top:35px;border-radius:50%;background:rgba(224,199,138,.68);border:1px solid #faecc8;transition:transform .04s}
+.actions{display:grid;grid-template-columns:repeat(3,56px);gap:7px;pointer-events:auto}
+.act{height:54px;border-radius:50%;border:1px solid rgba(228,195,118,.78);background:linear-gradient(145deg,#38435e,#111726);color:#faecc8;font-weight:800;font-size:8.8px;letter-spacing:.03em;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+.act:active{transform:scale(.95)}
+.act.big{background:linear-gradient(145deg,#8a3240,#290f1b)}
+#desktop{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);font-size:10px;color:rgba(255,255,255,.64);white-space:nowrap}
+#toast{position:fixed;top:29%;left:50%;transform:translate(-50%,-50%);padding:11px 18px;background:rgba(11,16,30,.93);border:1px solid #cfa95e;border-radius:12px;display:none;text-align:center;font-family:Georgia,serif;color:#f5df9e;max-width:85%;line-height:1.35;box-shadow:0 12px 30px rgba(0,0,0,.55)}
+#cross{position:fixed;left:50%;top:50%;width:16px;height:16px;transform:translate(-50%,-50%);opacity:.35}
+#cross:before,#cross:after{content:"";position:absolute;background:#fff}
+#cross:before{width:1px;height:16px;left:7.5px}
+#cross:after{height:1px;width:16px;top:7.5px}
+#rotateNotice{display:none;position:fixed;inset:0;z-index:30;background:rgba(7,10,18,.96);place-items:center;text-align:center;padding:24px}
+#rotateNotice .box{max-width:340px;border:1px solid rgba(228,195,118,.5);background:#0d1322;border-radius:16px;padding:22px}
+#rotateNotice h2{font-family:Georgia,serif;color:#f0cf82;margin:0 0 8px;font-size:18px;letter-spacing:.12em}
+#rotateNotice p{color:#d1cbc0;font-size:13px;line-height:1.45;margin:0}
+@media (max-width:900px) and (orientation:portrait){
+  #rotateNotice{display:grid}
+}
+@media (max-height:520px){
+  #centerText{top:9%}
+  #hint{bottom:122px}
+  #stick{width:104px;height:104px}
+  #nub{width:40px;height:40px;left:31px;top:31px}
+  .actions{grid-template-columns:repeat(3,50px);gap:6px}
+  .act{width:50px;height:50px;font-size:8px}
+}
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="rotateNotice">
+  <div class="box">
+    <h2>GIRA TU IPHONE EN HORIZONTAL</h2>
+    <p>Trono Eterno está pensado para jugarse en horizontal para ver mejor el valle y usar los controles con comodidad.</p>
+  </div>
+</div>
+
+<div id="loading">
+  <div class="card-start">
+    <div style="font-size:11px;letter-spacing:.28em;color:#c7b286">UN MUNDO BAJO TU DOMINIO</div>
+    <h1>TRONO ETERNO</h1>
+    <p>Encarna al Soberano Esquelético y enfrenta a guardianes y bestias inspiradas en arquetipos oscuros con cámara de acción cercana.</p>
+    <button id="start">ENTRAR AL MUNDO</button>
+    <p style="margin-top:12px;margin-bottom:0"><small>GitHub Pages · Safari iPhone en horizontal · Sin instalación</small></p>
+  </div>
+</div>
+
+<div id="hud">
+  <div class="top">
+    <div class="panel">
+      <div class="brand">TRONO ETERNO</div>
+      <div id="quest">MISIÓN · Derrota a 9 enemigos (0/9)</div>
+    </div>
+    <div class="hud-right-group">
+      <div class="panel stats">
+        VIDA <b id="hpnum">100</b>
+        <div class="bar"><div class="fill" id="hp"></div></div>
+        MANÁ <b id="mpnum">100</b>
+        <div class="bar"><div class="fill" id="mana"></div></div>
+        NV. 80 · SOBERANO DE HUESO
+      </div>
+      <button id="muteBtn" title="Activar o silenciar sonido">SONIDO: ON</button>
+    </div>
+  </div>
+  <div id="centerText">EL VALLE DE LAS SOMBRAS</div>
+  <div id="cross"></div>
+  <div id="hint">Joystick para moverte · Desliza para girar cámara · Esquiva y bloquea</div>
+  <div id="controls">
+    <div id="stick"><div id="nub"></div></div>
+    <div class="actions">
+      <button class="act big" id="attack">ATAQUE</button>
+      <button class="act" id="spell">MAGIA</button>
+      <button class="act" id="world">OBJETO<br>MUNDIAL</button>
+      <button class="act" id="dodge">ESQUIVA</button>
+      <button class="act" id="block">BLOQUEO</button>
+      <button class="act" id="jump">SALTAR</button>
+    </div>
+  </div>
+  <div id="desktop">PC: WASD mover · ratón girar · Espacio saltar · F/clic atacar · Q magia · E objeto · Shift esquivar · C bloquear</div>
+  <div id="toast"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+
+let scene,camera,renderer,player,playerRig,clock,enemies=[],particles=[],joy={x:0,y:0},keys={},yaw=0,pitch=.16,drag=null;
+let hp=100,mp=100,ac=0,sc=0,wc=0,dodgeT=0,dodgeCd=0,blocking=false,hurtT=0,toastT=0,walkPhase=0,isMoving=false,hitstop=0,camShake=0;
+let obstacles=[];
+let animationFrameId=null;
+
+// --- Audio Web Audio API (sin archivos externos) ---
+class SovereignAudio{
+  constructor(){
+    this.ctx=null;
+    this.muted=false;
+    this.ambientGain=null;
+    this.ambientStarted=false;
+  }
+  unlock(){
+    if(!this.ctx){
+      const AudioCtx=window.AudioContext||window.webkitAudioContext;
+      if(AudioCtx) this.ctx=new AudioCtx();
+    }
+    if(this.ctx && this.ctx.state==='suspended'){
+      this.ctx.resume().catch(()=>{});
+    }
+    if(this.ctx && !this.ambientStarted){
+      this.startAmbientWind();
+    }
+  }
+  toggleMute(){
+    this.unlock();
+    this.muted=!this.muted;
+    $('muteBtn').textContent=this.muted?'SONIDO: OFF':'SONIDO: ON';
+    if(this.ambientGain && this.ctx){
+      this.ambientGain.gain.setTargetAtTime(this.muted?0:0.016,this.ctx.currentTime,0.08);
+    }
+    say(this.muted?'Audio silenciado':'Audio del valle activado');
+  }
+  startAmbientWind(){
+    if(!this.ctx || this.ambientStarted) return;
+    this.ambientStarted=true;
+    const bufferSize=this.ctx.sampleRate*2;
+    const noiseBuffer=this.ctx.createBuffer(1,bufferSize,this.ctx.sampleRate);
+    const data=noiseBuffer.getChannelData(0);
+    let lastOut=0;
+    for(let i=0;i<bufferSize;i++){
+      const white=Math.random()*2-1;
+      data[i]=(lastOut+(0.02*white))/1.02;
+      lastOut=data[i];
+      data[i]*=2.6;
+    }
+    const source=this.ctx.createBufferSource();
+    source.buffer=noiseBuffer;
+    source.loop=true;
+
+    const filter=this.ctx.createBiquadFilter();
+    filter.type='lowpass';
+    filter.frequency.value=240;
+
+    const gain=this.ctx.createGain();
+    gain.gain.value=this.muted?0:0.016;
+    this.ambientGain=gain;
+
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    source.start();
+  }
+  tone(freq,endFreq,dur,type='triangle',peak=0.11){
+    if(this.muted || !this.ctx) return;
+    const now=this.ctx.currentTime;
+    const osc=this.ctx.createOscillator();
+    const gain=this.ctx.createGain();
+    osc.type=type;
+    osc.frequency.setValueAtTime(freq,now);
+    if(endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(24,endFreq),now+dur);
+    gain.gain.setValueAtTime(0.0001,now);
+    gain.gain.linearRampToValueAtTime(peak,now+0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001,now+dur);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now+dur+0.02);
+  }
+  step(){this.tone(105,62,0.05,'sine',0.035)}
+  jump(){this.tone(165,360,0.15,'triangle',0.085)}
+  dodge(){this.tone(240,115,0.14,'sine',0.075)}
+  blockHit(){this.tone(420,180,0.09,'square',0.06)}
+  attack(hitCount){
+    this.tone(hitCount?320:220,78,0.12,'sawtooth',hitCount?0.11:0.065);
+    if(hitCount) this.tone(120,42,0.15,'square',0.075);
+  }
+  spell(){
+    this.tone(280,740,0.26,'sine',0.1);
+    this.tone(185,95,0.32,'triangle',0.085);
+  }
+  worldItem(){
+    this.tone(90,34,0.52,'sawtooth',0.14);
+    this.tone(420,840,0.45,'sine',0.075);
+  }
+  hurt(){this.tone(140,48,0.2,'sawtooth',0.12)}
+  defeatEnemy(){this.tone(240,58,0.25,'triangle',0.1)}
+}
+const sfx=new SovereignAudio();
+
+// --- Texturas PBR procedurales (color, relieve/normales, rugosidad) ---
+function createStoneMaps(){
+  const colCanvas=document.createElement('canvas');
+  colCanvas.width=256;colCanvas.height=256;
+  const g=colCanvas.getContext('2d');
+  g.fillStyle='#4a4e59';
+  g.fillRect(0,0,256,256);
+
+  const bumpCanvas=document.createElement('canvas');
+  bumpCanvas.width=256;bumpCanvas.height=256;
+  const bg=bumpCanvas.getContext('2d');
+  bg.fillStyle='#808080';
+  bg.fillRect(0,0,256,256);
+
+  for(let i=0;i<1600;i++){
+    const x=Math.random()*256,y=Math.random()*256;
+    const v=56+Math.floor(Math.random()*42);
+    g.fillStyle=`rgba(${v},${v+2},${v+8},0.35)`;
+    g.fillRect(x,y,3,2);
+    const bv=100+Math.floor(Math.random()*56);
+    bg.fillStyle=`rgba(${bv},${bv},${bv},0.35)`;
+    bg.fillRect(x,y,3,2);
+  }
+  g.strokeStyle='rgba(18,20,26,0.48)';
+  g.lineWidth=2;
+  bg.strokeStyle='rgba(35,35,35,0.85)';
+  bg.lineWidth=2.5;
+  for(let y=0;y<256;y+=32){
+    g.beginPath();g.moveTo(0,y);g.lineTo(256,y);g.stroke();
+    bg.beginPath();bg.moveTo(0,y);bg.lineTo(256,y);bg.stroke();
+    const offset=(y/32)%2===0?0:32;
+    for(let x=offset;x<256;x+=64){
+      g.beginPath();g.moveTo(x,y);g.lineTo(x,y+32);g.stroke();
+      bg.beginPath();bg.moveTo(x,y);bg.lineTo(x,y+32);bg.stroke();
+    }
+  }
+  const map=new THREE.CanvasTexture(colCanvas);
+  map.wrapS=map.wrapT=THREE.RepeatWrapping;
+  map.repeat.set(3,2);
+  map.colorSpace=THREE.SRGBColorSpace;
+
+  const bumpMap=new THREE.CanvasTexture(bumpCanvas);
+  bumpMap.wrapS=bumpMap.wrapT=THREE.RepeatWrapping;
+  bumpMap.repeat.set(3,2);
+
+  return {map,bumpMap};
+}
+
+function createGroundTexture(){
+  const c=document.createElement('canvas');
+  c.width=256;c.height=256;
+  const g=c.getContext('2d');
+  g.fillStyle='#3b4639';
+  g.fillRect(0,0,256,256);
+  for(let i=0;i<2200;i++){
+    const x=Math.random()*256,y=Math.random()*256;
+    const r=Math.random();
+    g.fillStyle=r>0.5?'rgba(78,96,72,0.28)':'rgba(32,39,30,0.32)';
+    g.fillRect(x,y,2,2);
+  }
+  const tex=new THREE.CanvasTexture(c);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+  tex.repeat.set(38,38);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  return tex;
+}
+
+const stoneMaps=createStoneMaps();
+const groundTex=createGroundTexture();
+
+const mat=(c,r=.75,m=0,extra={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...extra});
+function box(p,x,y,z,a,b,c,m){const o=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+function cyl(p,x,y,z,a,b,h,m,n=10){const o=new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,n),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+function ball(p,x,y,z,r,m){const o=new THREE.Mesh(new THREE.SphereGeometry(r,14,12),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+function cone(p,x,y,z,r,h,m,n=7){const o=new THREE.Mesh(new THREE.ConeGeometry(r,h,n),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+
+function say(s){$('toast').textContent=s;$('toast').style.display='block';toastT=2.2}
+
+$('start').onclick=()=>{
+  sfx.unlock();
+  if(!window.THREE){
+    $('loading').innerHTML='<div class="card-start"><h1>NO SE PUDO CARGAR</h1><p>Comprueba tu conexión y vuelve a intentarlo.</p><button id="start" onclick="location.reload()">REINTENTAR</button></div>';
+    return;
+  }
+  $('loading').style.display='none';
+  $('hud').style.display='block';
+  init();
+};
+
+function init(){
+  if(animationFrameId) cancelAnimationFrame(animationFrameId);
+
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x5c687a);
+  scene.fog=new THREE.FogExp2(0x5c687a,.0092);
+
+  camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,320);
+
+  const maxDpr=Math.min(devicePixelRatio||1,1.5);
+  renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+  renderer.setPixelRatio(maxDpr);
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.08;
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+
+  $('game').innerHTML='';
+  $('game').appendChild(renderer.domElement);
+
+  renderer.domElement.addEventListener('webglcontextlost',(e)=>{
+    e.preventDefault();
+    say('Contexto gráfico pausado… recuperando');
+  },false);
+
+  scene.add(new THREE.HemisphereLight(0xc8d4e6,0x2b2319,1.7));
+  const sun=new THREE.DirectionalLight(0xffd7a6,2.7);
+  sun.position.set(-40,70,30);
+  sun.castShadow=true;
+  sun.shadow.mapSize.set(1536,1536);
+  sun.shadow.camera.near=10;
+  sun.shadow.camera.far=180;
+  sun.shadow.camera.left=-60;
+  sun.shadow.camera.right=60;
+  sun.shadow.camera.top=60;
+  sun.shadow.camera.bottom=-60;
+  scene.add(sun);
+
+  const fill=new THREE.PointLight(0x4e70b5,28,90);
+  fill.position.set(8,12,-25);
+  scene.add(fill);
+
+  const castleLight=new THREE.PointLight(0xd4ac62,20,58);
+  castleLight.position.set(0,22,-92);
+  scene.add(castleLight);
+
+  hp=100;mp=100;ac=0;sc=0;wc=0;dodgeT=0;dodgeCd=0;blocking=false;hurtT=0;toastT=0;walkPhase=0;isMoving=false;hitstop=0;camShake=0;
+  enemies=[];particles=[];obstacles=[];
+  $('hpnum').textContent='100';$('hp').style.width='100%';
+  $('mpnum').textContent='100';$('mana').style.width='100%';
+  $('quest').textContent='MISIÓN · Derrota a 9 enemigos (0/9)';
+
+  buildWorld();
+  buildSovereignPlayer();
+  buildArchetypeEnemies();
+  clock=new THREE.Clock();
+  setup();
+  window.onresize=resize;
+  animate();
+  say('El Soberano Esquelético despierta. El valle aguarda.');
+}
+
+function addObstacle(x,z,r){
+  obstacles.push({x,z,r});
+}
+
+function buildWorld(){
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(420,420),mat(0xffffff,.9,0,{map:groundTex}));
+  ground.rotation.x=-Math.PI/2;
+  ground.receiveShadow=true;
+  scene.add(ground);
+
+  const road=new THREE.Mesh(new THREE.PlaneGeometry(11,160),mat(0x5e574c,.85));
+  road.rotation.x=-Math.PI/2;
+  road.position.set(0,.03,-40);
+  scene.add(road);
+
+  for(let i=0;i<85;i++){
+    const x=(Math.random()-.5)*170;
+    const z=(Math.random()-.5)*170;
+    if(Math.abs(x)<10&&z<25&&z>-100)continue;
+    const h=3.2+Math.random()*8;
+    const trunkR=.28+.1*Math.random();
+    cyl(scene,x,h*.22,z,trunkR,.42,h*.45,mat(0x2a2118,.88),7);
+    const crown=ball(scene,x,h*.68,z,1.4+Math.random()*2.2,mat(Math.random()>.55?0x1f362b:0x2d4033,.82));
+    crown.scale.y=1.35+Math.random()*.3;
+    addObstacle(x,z,trunkR+0.35);
+  }
+
+  for(let i=0;i<18;i++){
+    const m=new THREE.Mesh(new THREE.ConeGeometry(12+Math.random()*14,26+Math.random()*28,5),mat(0x4d5766,.88));
+    m.position.set((i-9)*19,11,-125-Math.random()*30);
+    scene.add(m);
+  }
+
+  const stone=mat(0xffffff,.66,.18,{map:stoneMaps.map,bumpMap:stoneMaps.bumpMap,bumpScale:0.12});
+  const dark=mat(0x1c1d24,.62,.2);
+  const gold=mat(0xa67f3e,.34,.72);
+
+  box(scene,0,7.5,-92,32,15,18,stone);
+  box(scene,0,16,-92,24,3.5,16,dark);
+  addObstacle(0,-92,16);
+
+  for(const x of [-13,-6.5,6.5,13]){
+    cyl(scene,x,12.5,-92,3.1,3.5,24,stone,10);
+    const roof=new THREE.Mesh(new THREE.ConeGeometry(4.1,7.5,7),dark);
+    roof.position.set(x,28.5,-92);
+    scene.add(roof);
+    cyl(scene,x,23,-92,3.2,3.2,.4,gold,10);
+  }
+
+  box(scene,0,3.8,-80.5,7.5,7.5,1.8,dark);
+  box(scene,0,6.5,-79.4,2.8,4.5,.25,gold);
+
+  for(const s of [-1,1]){
+    for(let i=0;i<4;i++){
+      const x=s*(21+i*7.5);
+      const z=-28-i*16;
+      box(scene,x,2.8,z,4.6,5.5,4.6,stone);
+      cyl(scene,x,7.2,z,2,2.4,3.6,stone,8);
+      addObstacle(x,z,2.7);
+    }
+  }
+
+  for(let i=0;i<110;i++){
+    const x=(Math.random()-.5)*140;
+    const z=(Math.random()-.5)*140;
+    if(Math.abs(x)<8)continue;
+    const r=.28+Math.random()*1.1;
+    const rock=ball(scene,x,r*.4,z,r,mat(0x585651,.85));
+    rock.scale.y=.5+Math.random()*.25;
+    if(r>0.72) addObstacle(x,z,r*0.85);
+  }
+}
+
+// --- Protagonista original: Soberano Esquelético (silueta inspirada en lich imperial, sin usar marcas protegidas) ---
+function buildSovereignPlayer(){
+  player=new THREE.Group();
+  scene.add(player);
+  player.position.set(0,0,14);
+  player.userData={vy:0,stepAcc:0};
+
+  playerRig=new THREE.Group();
+  player.add(playerRig);
+
+  const armorDark=mat(0x131620,.36,.72);
+  const robeDeep=mat(0x1b1224,.68,.08);
+  const cloakCrimson=mat(0x3a101b,.64,.1);
+  const bone=mat(0xdcd5c7,.48,.05);
+  const goldTrim=mat(0xd1a34b,.26,.85);
+  const eyeGlow=mat(0xff263b,.2,.1);
+  const orbMat=mat(0x4f78ff,.16,.45);
+
+  // Pecho acorazado + túnica ceremonial con rebordes dorados
+  box(playerRig,0,1.42,0,.88,1.18,.54,robeDeep);
+  box(playerRig,0,1.54,.26,.68,.58,.12,armorDark);
+  box(playerRig,0,1.82,.27,.74,.12,.14,goldTrim);
+  box(playerRig,0,1.26,.27,.72,.1,.14,goldTrim);
+  // Hombreras con púas ceremoniales
+  for(const s of [-1,1]){
+    box(playerRig,s*.54,1.86,0,.34,.22,.46,armorDark);
+    cone(playerRig,s*.64,2.04,0,.08,.24,goldTrim,6);
+  }
+
+  // Cráneo estilizado + cuenca ocular con resplandor carmesí
+  const skullGroup=new THREE.Group();
+  skullGroup.position.set(0,2.34,0);
+  const skull=ball(skullGroup,0,0,0,.31,bone);
+  skull.scale.set(.84,1.08,.86);
+  const jaw=box(skullGroup,0,-.2,.08,.26,.16,.28,bone);
+  for(const s of [-1,1]){
+    ball(skullGroup,s*.12,.04,.27,.068,mat(0x090a0e,.9,0));
+    ball(skullGroup,s*.12,.04,.29,.042,eyeGlow);
+  }
+  // Corona imperial dorada
+  cyl(skullGroup,0,.32,0,.27,.23,.11,goldTrim,10);
+  for(let i=0;i<7;i++){
+    const a=i/7*Math.PI*2;
+    cone(skullGroup,Math.cos(a)*.23,.52,Math.sin(a)*.23,.055,.3,goldTrim,5);
+  }
+  playerRig.add(skullGroup);
+
+  const leftArm=new THREE.Group();
+  leftArm.position.set(-.46,1.76,0);
+  box(leftArm,0,-.34,0,.22,.64,.24,armorDark);
+  box(leftArm,0,-.82,0,.2,.52,.22,bone);
+  ball(leftArm,0,-1.12,0,.13,bone);
+  playerRig.add(leftArm);
+
+  const rightArm=new THREE.Group();
+  rightArm.position.set(.46,1.76,0);
+  box(rightArm,0,-.34,0,.22,.64,.24,armorDark);
+  box(rightArm,0,-.82,0,.2,.52,.22,bone);
+  ball(rightArm,0,-1.12,0,.13,bone);
+  // Cetro arcano con anillo y núcleo luminoso
+  const staffGroup=new THREE.Group();
+  staffGroup.position.set(.18,-.68,.18);
+  staffGroup.rotation.x=.38;
+  cyl(staffGroup,0,0,0,.042,.042,1.55,goldTrim,8);
+  const crownRing=new THREE.Mesh(new THREE.TorusGeometry(.2,.03,8,20),goldTrim);
+  crownRing.position.set(0,.88,0);
+  staffGroup.add(crownRing);
+  const core=ball(staffGroup,0,.88,0,.13,orbMat);
+  rightArm.add(staffGroup);
+  playerRig.add(rightArm);
+
+  const leftLeg=new THREE.Group();
+  leftLeg.position.set(-.2,.78,0);
+  box(leftLeg,0,-.26,0,.24,.68,.28,armorDark);
+  ball(leftLeg,0,-.66,0,.16,bone);
+  playerRig.add(leftLeg);
+
+  const rightLeg=new THREE.Group();
+  rightLeg.position.set(.2,.78,0);
+  box(rightLeg,0,-.26,0,.24,.68,.28,armorDark);
+  ball(rightLeg,0,-.66,0,.16,bone);
+  playerRig.add(rightLeg);
+
+  // Capa larga con borde dorado
+  const cloakGroup=new THREE.Group();
+  cloakGroup.position.set(0,1.86,-.26);
+  const cloakMesh=new THREE.Mesh(new THREE.ConeGeometry(.76,1.75,8,1,true),cloakCrimson);
+  cloakMesh.position.set(0,-.84,-.12);
+  cloakMesh.rotation.x=Math.PI;
+  cloakMesh.castShadow=true;
+  cloakGroup.add(cloakMesh);
+  const cloakHem=new THREE.Mesh(new THREE.TorusGeometry(.72,.035,6,18),goldTrim);
+  cloakHem.position.set(0,-1.68,-.12);
+  cloakHem.rotation.x=Math.PI/2;
+  cloakGroup.add(cloakHem);
+  playerRig.add(cloakGroup);
+
+  // Escudo arcano visible al bloquear
+  const wardShield=new THREE.Mesh(
+    new THREE.TorusGeometry(.88,.045,8,28),
+    new THREE.MeshBasicMaterial({color:0x64b5ff,transparent:true,opacity:0.0})
+  );
+  wardShield.position.set(0,1.4,.55);
+  playerRig.add(wardShield);
+
+  playerRig.userData={
+    skullGroup,leftArm,rightArm,leftLeg,rightLeg,cloakGroup,wardShield,
+    attackSwing:0,spellPose:0,dodgeRoll:0
+  };
+}
+
+// --- Enemigos y guardianes originales inspirados en distintos arquetipos (alada oscura, coloso insectoide, acólito abisal) ---
+function buildArchetypeEnemies(){
+  const archetypes=['winged','insectoid','acolyte'];
+  for(let i=0;i<9;i++){
+    const kind=archetypes[i%3];
+    const e=new THREE.Group();
+    let ex=(Math.random()-.5)*38;
+    let ez=-8-Math.random()*58;
+    if(Math.hypot(ex,ez-14)<6) ex+=10;
+    e.position.set(ex,0,ez);
+
+    const rig=new THREE.Group();
+    e.add(rig);
+
+    if(kind==='winged'){
+      // Centinela alada de armadura negra y alas oscuras (arquetipo inspirado sin nombre protegido)
+      const plate=mat(0x202330,.38,.76);
+      const wingMat=mat(0x161822,.65,.2);
+      const crest=mat(0x9b8c7a,.45,.15);
+      box(rig,0,1.02,0,.76,1.16,.48,plate);
+      ball(rig,0,1.82,0,.32,crest);
+      for(const s of [-1,1]){
+        const wGroup=new THREE.Group();
+        wGroup.position.set(s*.36,1.52,-.24);
+        const wSpan=box(wGroup,s*.68,.22,-.15,1.35,.55,.08,wingMat);
+        wSpan.rotation.z=s*.22;
+        rig.add(wGroup);
+        box(rig,s*.52,1.02,0,.2,.76,.22,plate);
+        box(rig,s*.2,.34,0,.24,.66,.26,plate);
+        ball(rig,s*.11,1.86,.28,.055,mat(0xff3848,.2,.1));
+      }
+    }else if(kind==='insectoid'){
+      // Guardián acorazado de quitina y alabarda (arquetipo insectoide inspirado sin nombre protegido)
+      const chitin=mat(0x3a4a5e,.42,.58);
+      const blade=mat(0xb8c4d4,.24,.88);
+      box(rig,0,1.08,0,.96,1.25,.62,chitin);
+      ball(rig,0,1.92,0,.4,chitin);
+      for(const s of [-1,1]){
+        box(rig,s*.64,1.12,0,.24,.82,.26,chitin);
+        box(rig,s*.24,.36,0,.28,.7,.3,chitin);
+        cone(rig,s*.24,2.34,.1,.07,.32,blade,5);
+        ball(rig,s*.14,1.95,.34,.065,mat(0xff2e2e,.2,.1));
+      }
+      cyl(rig,.68,1.05,.25,.05,.05,2.1,chitin,8);
+      box(rig,.68,2.05,.36,.12,.58,.04,blade);
+    }else{
+      // Acólito carmesí / ritualista de túnica y báculo
+      const robe=mat(0x5a242e,.68,.12);
+      const trim=mat(0xc8a45a,.35,.72);
+      cyl(rig,0,.92,0,.38,.58,1.55,robe,10);
+      ball(rig,0,1.86,0,.34,mat(0xc9b8a6,.55,.05));
+      cyl(rig,0,2.15,0,.32,.26,.14,trim,10);
+      for(const s of [-1,1]){
+        box(rig,s*.5,1.15,0,.2,.68,.22,robe);
+        ball(rig,s*.12,1.88,.29,.055,mat(0xff4a36,.2,.1));
+      }
+    }
+
+    e.userData={kind,rig,hp:60,dead:false,phase:Math.random()*6,animPhase:Math.random()*6,hitFlash:0};
+    scene.add(e);
+    enemies.push(e);
+  }
+}
+
+function resolveHorizontalCollisions(pos,radius){
+  pos.x=Math.max(-95,Math.min(95,pos.x));
+  pos.z=Math.max(-115,Math.min(55,pos.z));
+  for(let i=0;i<obstacles.length;i++){
+    const ob=obstacles[i];
+    const dx=pos.x-ob.x;
+    const dz=pos.z-ob.z;
+    const dist=Math.hypot(dx,dz);
+    const minDist=radius+ob.r;
+    if(dist>0.0001 && dist<minDist){
+      const push=minDist-dist;
+      pos.x+=(dx/dist)*push;
+      pos.z+=(dz/dist)*push;
+    }
+  }
+}
+
+function hit(e,n){
+  e.userData.hp-=n;
+  e.userData.hitFlash=1;
+  e.scale.set(1.12,1.12,1.12);
+  setTimeout(()=>{if(e)e.scale.set(1,1,1)},95);
+  if(e.userData.hp<=0){
+    e.userData.dead=true;
+    e.visible=false;
+    sfx.defeatEnemy();
+    spawnBurst(e.position.x,1.2,e.position.z,0xd89f4e,12);
+    const killed=enemies.filter(x=>x.userData.dead).length;
+    $('quest').textContent='MISIÓN · Derrota a 9 enemigos ('+killed+'/9)';
+    if(killed===9) say('El valle ha sido sometido. El soberano reina.');
+  }
+}
+
+function spawnBurst(x,y,z,colorHex,count){
+  for(let i=0;i<count;i++){
+    const a=Math.random()*Math.PI*2;
+    const spd=1.8+Math.random()*4.2;
+    const mesh=new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.14+Math.random()*0.12,0),
+      new THREE.MeshBasicMaterial({color:colorHex,transparent:true,opacity:0.9})
+    );
+    mesh.position.set(x,y,z);
+    scene.add(mesh);
+    particles.push({
+      o:mesh,
+      l:0.35+Math.random()*0.25,
+      maxL:0.6,
+      vx:Math.cos(a)*spd,
+      vy:1.5+Math.random()*3.2,
+      vz:Math.sin(a)*spd,
+      type:'spark'
+    });
+  }
+}
+
+function attack(){
+  sfx.unlock();
+  if(ac>0)return;
+  ac=.46;
+  playerRig.userData.attackSwing=1;
+
+  let hits=0;
+  const direction=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+  for(const e of enemies){
+    if(e.userData.dead)continue;
+    const d=e.position.distanceTo(player.position);
+    const to=e.position.clone().sub(player.position).normalize();
+    if(d<5.3&&direction.dot(to)>.1){
+      hit(e,30);
+      spawnBurst(e.position.x,1.1,e.position.z,0xffd27d,6);
+      hits++;
+    }
+  }
+  sfx.attack(hits);
+  if(hits>0){
+    hitstop=0.025;
+    camShake=Math.max(camShake,0.16);
+  }
+  say(hits?'¡Golpe certero! '+hits+' enemigo(s)':'Corte del soberano');
+}
+
+function spell(){
+  sfx.unlock();
+  if(sc>0||mp<18)return;
+  sc=1.75;
+  mp=Math.max(0,mp-18);
+  $('mpnum').textContent=Math.floor(mp);
+  $('mana').style.width=mp+'%';
+  playerRig.userData.spellPose=1;
+  sfx.spell();
+
+  const p=new THREE.Mesh(new THREE.SphereGeometry(.9,14,12),new THREE.MeshBasicMaterial({color:0x5aaaff,transparent:true,opacity:.75}));
+  p.position.copy(player.position);
+  p.position.y=1.6;
+  scene.add(p);
+  particles.push({o:p,l:.65,type:'spell'});
+
+  const light=new THREE.PointLight(0x4a9aff,60,18);
+  light.position.copy(p.position);
+  scene.add(light);
+  particles.push({o:light,l:.5,type:'light'});
+
+  let hits=0;
+  for(const e of enemies){
+    if(!e.userData.dead&&e.position.distanceTo(player.position)<13){
+      hit(e,45);
+      spawnBurst(e.position.x,1.2,e.position.z,0x64b5ff,7);
+      hits++;
+    }
+  }
+  if(hits>0) camShake=Math.max(camShake,0.2);
+  say(hits?'MAGIA OSCURA · '+hits+' objetivos':'MAGIA OSCURA · El aire se estremece');
+}
+
+function worldItem(){
+  sfx.unlock();
+  if(wc>0)return;
+  wc=10.5;
+  playerRig.userData.spellPose=1.15;
+  sfx.worldItem();
+  camShake=Math.max(camShake,0.34);
+
+  const l=new THREE.PointLight(0x9d55ff,160,55);
+  l.position.copy(player.position);
+  l.position.y=4.5;
+  scene.add(l);
+  particles.push({o:l,l:1.1,type:'light'});
+
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(4,0.15,8,32),new THREE.MeshBasicMaterial({color:0xb070ff,transparent:true,opacity:.75}));
+  ring.position.copy(player.position);
+  ring.position.y=.3;
+  ring.rotation.x=Math.PI/2;
+  scene.add(ring);
+  particles.push({o:ring,l:.9,type:'ring'});
+
+  for(const e of enemies){
+    if(!e.userData.dead&&e.position.distanceTo(player.position)<23){
+      hit(e,65);
+      spawnBurst(e.position.x,1.3,e.position.z,0xb97aff,8);
+    }
+  }
+  say('OBJETO MUNDIAL ACTIVADO · La realidad se inclina ante ti');
+}
+
+function dodge(){
+  sfx.unlock();
+  if(dodgeCd>0||dodgeT>0)return;
+  dodgeT=.28;
+  dodgeCd=.85;
+  playerRig.userData.dodgeRoll=1;
+  sfx.dodge();
+  say('Paso sombrío · Esquiva');
+}
+
+function jump(){
+  sfx.unlock();
+  if(player.position.y>0.05)return;
+  player.userData.vy=.175;
+  sfx.jump();
+  say('Salto del soberano');
+}
+
+function setup(){
+  const st=$('stick'),nub=$('nub');
+  let active=false,origin={x:0,y:0};
+
+  st.onpointerdown=e=>{
+    sfx.unlock();
+    active=true;
+    st.setPointerCapture(e.pointerId);
+    const r=st.getBoundingClientRect();
+    origin={x:r.left+r.width/2,y:r.top+r.height/2};
+    move(e);
+  };
+  st.onpointermove=e=>{if(active)move(e)};
+  function move(e){
+    const dx=e.clientX-origin.x,dy=e.clientY-origin.y;
+    const l=Math.hypot(dx,dy),k=Math.min(1,l/42);
+    joy.x=dx/(l||1)*k;
+    joy.y=dy/(l||1)*k;
+    nub.style.transform=`translate(${joy.x*34}px,${joy.y*34}px)`;
+  }
+  function end(){active=false;joy.x=joy.y=0;nub.style.transform='translate(0,0)'}
+  st.onpointerup=end;st.onpointercancel=end;
+
+  renderer.domElement.onpointerdown=e=>{
+    sfx.unlock();
+    if(e.pointerType==='mouse')drag={x:e.clientX,y:e.clientY};
+  };
+  renderer.domElement.onpointermove=e=>{
+    if(drag){
+      yaw-=(e.clientX-drag.x)*.0055;
+      pitch=Math.max(-.08,Math.min(.62,pitch+(e.clientY-drag.y)*.0028));
+      drag={x:e.clientX,y:e.clientY};
+    }
+  };
+  window.onpointerup=()=>drag=null;
+
+  window.onkeydown=e=>{
+    sfx.unlock();
+    keys[e.key.toLowerCase()]=true;
+    if(e.code==='Space'){e.preventDefault();jump()}
+    if(e.key.toLowerCase()==='q')spell();
+    if(e.key.toLowerCase()==='f')attack();
+    if(e.key.toLowerCase()==='e')worldItem();
+    if(e.key.toLowerCase()==='shift')dodge();
+    if(e.key.toLowerCase()==='c')blocking=true;
+  };
+  window.onkeyup=e=>{
+    keys[e.key.toLowerCase()]=false;
+    if(e.key.toLowerCase()==='c')blocking=false;
+  };
+
+  $('attack').onclick=attack;
+  $('spell').onclick=spell;
+  $('jump').onclick=jump;
+  $('world').onclick=worldItem;
+  $('dodge').onclick=dodge;
+  $('block').onpointerdown=()=>{sfx.unlock();blocking=true;say('Barrera del soberano activa')};
+  $('block').onpointerup=()=>{blocking=false};
+  $('block').onpointercancel=()=>{blocking=false};
+  $('muteBtn').onclick=()=>sfx.toggleMute();
+
+  let sw=null;
+  document.addEventListener('touchstart',e=>{
+    const t=e.changedTouches[0];
+    if(t.clientX>innerWidth*.35&&t.clientY<innerHeight-140)sw={x:t.clientX,y:t.clientY};
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(sw){
+      const t=e.changedTouches[0];
+      yaw-=(t.clientX-sw.x)*.0075;
+      pitch=Math.max(-.08,Math.min(.62,pitch+(t.clientY-sw.y)*.003));
+      sw={x:t.clientX,y:t.clientY};
+    }
+  },{passive:true});
+  document.addEventListener('touchend',()=>sw=null);
+}
+
+function resize(){
+  if(!camera||!renderer)return;
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+}
+
+function animate(){
+  animationFrameId=requestAnimationFrame(animate);
+  const rawDt=clock.getDelta();
+  const dt=Math.min(rawDt,.04);
+  const t=clock.elapsedTime;
+
+  if(hitstop>0){
+    hitstop=Math.max(0,hitstop-dt);
+    renderer.render(scene,camera);
+    return;
+  }
+
+  ac=Math.max(0,ac-dt);
+  sc=Math.max(0,sc-dt);
+  wc=Math.max(0,wc-dt);
+  dodgeT=Math.max(0,dodgeT-dt);
+  dodgeCd=Math.max(0,dodgeCd-dt);
+  hurtT=Math.max(0,hurtT-dt);
+  camShake=Math.max(0,camShake-dt*1.4);
+  if(toastT>0&&(toastT-=dt)<=0)$('toast').style.display='none';
+
+  let f=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)-joy.y;
+  let s=(keys.d||keys.arrowright?1:0)+(keys.a||keys.arrowleft?-1:0)+joy.x;
+  const L=Math.hypot(f,s);
+  isMoving=L>.1;
+
+  const rigData=playerRig.userData;
+  const moveSpeed=dodgeT>0?18.5:9.5;
+  if(isMoving||dodgeT>0){
+    const nf=L>0.01?f/Math.max(1,L):-1;
+    const ns=L>0.01?s/Math.max(1,L):0;
+    const dx=Math.sin(yaw)*(-nf)+Math.cos(yaw)*ns;
+    const dz=Math.cos(yaw)*(-nf)-Math.sin(yaw)*ns;
+    player.position.x+=dx*dt*moveSpeed;
+    player.position.z+=dz*dt*moveSpeed;
+    resolveHorizontalCollisions(player.position,0.65);
+
+    const targetYaw=Math.atan2(dx,dz);
+    let diff=targetYaw-player.rotation.y;
+    while(diff>Math.PI)diff-=Math.PI*2;
+    while(diff<-Math.PI)diff+=Math.PI*2;
+    player.rotation.y+=diff*Math.min(1,dt*14);
+
+    walkPhase+=dt*9.5;
+    if(player.position.y<=0.03&&dodgeT<=0){
+      player.userData.stepAcc=(player.userData.stepAcc||0)+dt*9.5;
+      if(player.userData.stepAcc>=Math.PI){
+        player.userData.stepAcc-=Math.PI;
+        sfx.step();
+      }
+    }
+    rigData.leftLeg.rotation.x=Math.sin(walkPhase)*.55;
+    rigData.rightLeg.rotation.x=-Math.sin(walkPhase)*.55;
+    rigData.leftArm.rotation.x=-Math.sin(walkPhase)*.35;
+    rigData.rightArm.rotation.x=Math.sin(walkPhase)*.35;
+    rigData.cloakGroup.rotation.x=0.14+Math.abs(Math.cos(walkPhase))*.1;
+    playerRig.position.y=Math.abs(Math.sin(walkPhase))*.055;
+  }else{
+    rigData.leftLeg.rotation.x*=.82;
+    rigData.rightLeg.rotation.x*=.82;
+    rigData.leftArm.rotation.x*=.82;
+    rigData.rightArm.rotation.x*=.82;
+    rigData.cloakGroup.rotation.x+=(0.04-rigData.cloakGroup.rotation.x)*.15;
+    playerRig.position.y*=.82;
+  }
+
+  // Anticipación, impacto y recuperación de ataque + postura de magia + esquiva + bloqueo
+  if(rigData.attackSwing>0){
+    rigData.attackSwing=Math.max(0,rigData.attackSwing-dt*3.2);
+    const p=1-rigData.attackSwing;
+    const swingCurve=p<0.35?(p/0.35)*0.45:0.45+Math.sin(((p-0.35)/0.65)*Math.PI)*0.85;
+    rigData.rightArm.rotation.x=-1.25*swingCurve;
+    playerRig.rotation.y=0.35*Math.sin(p*Math.PI);
+  }else{
+    playerRig.rotation.y*=.82;
+  }
+
+  if(rigData.spellPose>0){
+    rigData.spellPose=Math.max(0,rigData.spellPose-dt*1.9);
+    const sp=Math.sin(rigData.spellPose*Math.PI);
+    rigData.rightArm.rotation.x=-1.45*sp;
+    rigData.leftArm.rotation.x=-0.95*sp;
+  }
+
+  if(rigData.dodgeRoll>0){
+    rigData.dodgeRoll=Math.max(0,rigData.dodgeRoll-dt*3.6);
+    playerRig.rotation.x=(1-rigData.dodgeRoll)*Math.PI*2;
+  }else{
+    playerRig.rotation.x+=(hurtT>0?0.18:0)-playerRig.rotation.x*.25;
+  }
+
+  rigData.skullGroup.rotation.y=Math.sin(t*1.8)*0.08;
+  rigData.wardShield.material.opacity+=(blocking?0.48:0)-rigData.wardShield.material.opacity*.22;
+
+  // Salto / gravedad
+  let vy=player.userData.vy||0;
+  if(vy!==0||player.position.y>0.005){
+    player.position.y+=vy*dt*60;
+    vy-=.0115*dt*60;
+    if(player.position.y<=0){player.position.y=0;vy=0}
+    player.userData.vy=vy;
+  }
+
+  // Cámara de acción en tercera persona cercana (inspirada en GoW Ragnarök)
+  const camDist=5.8;
+  const shoulderRight=0.68;
+  const shX=camShake>0?(Math.random()-.5)*camShake:0;
+  const shY=camShake>0?(Math.random()-.5)*camShake:0;
+  const rightX=Math.cos(yaw);
+  const rightZ=-Math.sin(yaw);
+  camera.position.set(
+    player.position.x+Math.sin(yaw)*camDist+rightX*shoulderRight+shX,
+    player.position.y+2.55+pitch*4.4+shY,
+    player.position.z+Math.cos(yaw)*camDist+rightZ*shoulderRight
+  );
+  camera.lookAt(
+    player.position.x+rightX*0.35,
+    player.position.y+1.45,
+    player.position.z+rightZ*0.35
+  );
+
+  // Enemigos con movimiento articulado, separación y colisiones
+  for(let i=0;i<enemies.length;i++){
+    const e=enemies[i];
+    if(e.userData.dead)continue;
+    const d=e.position.distanceTo(player.position);
+    e.userData.animPhase+=dt*5.5;
+    e.position.y=Math.sin(t*2.1+e.userData.phase)*.055;
+    if(e.userData.hitFlash>0){
+      e.userData.hitFlash=Math.max(0,e.userData.hitFlash-dt*5);
+      e.userData.rig.rotation.z=Math.sin(e.userData.hitFlash*Math.PI)*0.22;
+    }else{
+      e.userData.rig.rotation.z*=.82;
+    }
+    if(d<17){
+      const v=player.position.clone().sub(e.position);
+      v.y=0;
+      if(v.lengthSq()>0.0001) v.normalize();
+
+      for(let j=0;j<enemies.length;j++){
+        if(i===j||enemies[j].userData.dead)continue;
+        const sep=e.position.clone().sub(enemies[j].position);
+        sep.y=0;
+        const sd=sep.length();
+        if(sd>0.001 && sd<1.6){
+          e.position.addScaledVector(sep.normalize(),(1.6-sd)*dt*2.5);
+        }
+      }
+
+      e.position.addScaledVector(v,dt*(d>2.4?1.6:0));
+      resolveHorizontalCollisions(e.position,0.55);
+      e.rotation.y=Math.atan2(v.x,v.z);
+
+      if(d<2.4&&Math.random()<.007){
+        if(dodgeT>0){
+          say('¡Esquiva sombría!');
+        }else if(blocking){
+          mp=Math.max(0,mp-4);
+          $('mpnum').textContent=Math.floor(mp);
+          $('mana').style.width=mp+'%';
+          sfx.blockHit();
+          camShake=Math.max(camShake,0.08);
+          say('Golpe absorbido por tu barrera');
+        }else{
+          hp=Math.max(0,hp-6);
+          hurtT=.32;
+          $('hpnum').textContent=hp;
+          $('hp').style.width=hp+'%';
+          sfx.hurt();
+          camShake=Math.max(camShake,0.18);
+          if(hp<=0){
+            hp=100;
+            player.position.set(0,0,14);
+            player.userData.vy=0;
+            $('hpnum').textContent=100;
+            $('hp').style.width='100%';
+            say('Has caído… pero el soberano no conoce la muerte.');
+          }
+        }
+      }
+    }
+  }
+
+  // Partículas con liberación de memoria
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+    p.l-=dt;
+    if(p.type==='spark'){
+      p.o.position.x+=p.vx*dt;
+      p.o.position.y+=p.vy*dt;
+      p.o.position.z+=p.vz*dt;
+      p.vy-=9.8*dt;
+      p.o.rotation.x+=6*dt;
+      p.o.rotation.y+=6*dt;
+      p.o.material.opacity=Math.max(0,p.l/p.maxL);
+    }else if(p.o.isMesh){
+      if(p.type==='spell'){
+        p.o.scale.multiplyScalar(1+dt*2.8);
+        p.o.material.opacity=Math.max(0,p.l*1.2);
+      }else if(p.type==='ring'){
+        p.o.scale.multiplyScalar(1+dt*1.6);
+        p.o.material.opacity=Math.max(0,p.l);
+      }
+    }else{
+      p.o.intensity=Math.max(0,p.l*140);
+    }
+    if(p.l<=0){
+      scene.remove(p.o);
+      if(p.o.geometry) p.o.geometry.dispose();
+      if(p.o.material) p.o.material.dispose();
+      particles.splice(i,1);
+    }
+  }
+
+  renderer.render(scene,camera);
+}
+})();
+</script>
+</body>
+</html>
