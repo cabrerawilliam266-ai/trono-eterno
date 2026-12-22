@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#090812">
+<title>Trono Eterno — Nazarick</title>
+<style>
+:root{--gold:#d9b45b;--bg:#090812;--panel:#171323;--muted:#b9aec9;--red:#b9364b}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:#f6efff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;overscroll-behavior:none}
+body{min-height:100vh}header{padding:12px 15px;background:linear-gradient(110deg,#171020,#08070e);border-bottom:1px solid #59452b;display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:19px;margin:0;color:var(--gold);letter-spacing:1px}#status{font-size:12px;color:var(--muted);text-align:right}
+main{max-width:900px;margin:auto;padding:12px;display:grid;gap:10px}
+.panel{background:linear-gradient(145deg,#1b1627,#100d18);border:1px solid #45344e;border-radius:14px;padding:12px;box-shadow:0 8px 24px #0007}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.stat{background:#0d0a13;border-radius:9px;padding:8px;text-align:center;font-size:11px;color:var(--muted)}.stat b{display:block;color:#fff;font-size:15px;margin-top:3px}
+#scene{position:relative;border:1px solid #6e5532;border-radius:13px;overflow:hidden;background:#100d19}
+canvas{display:block;width:100%;height:auto;touch-action:none}
+.scene-label{position:absolute;left:10px;top:8px;background:#090812bb;padding:5px 8px;border-radius:7px;font-size:12px;color:var(--gold)}
+.row{display:flex;gap:7px;flex-wrap:wrap}.row button{flex:1 1 30%}
+button{background:linear-gradient(#3a2945,#21172c);border:1px solid #8a6b43;color:#fff;border-radius:10px;padding:11px 9px;font-weight:650;font-size:13px;cursor:pointer;min-height:42px}
+button:active{transform:scale(.98);filter:brightness(1.3)}button.primary{background:linear-gradient(#8a642b,#513718);color:#fff5d8}
+button.danger{border-color:#a74454;background:#421d2b}
+h2{font-size:15px;color:var(--gold);margin:0 0 8px}.muted{color:var(--muted);font-size:12px;line-height:1.45}
+#log{height:115px;overflow:auto;background:#08070d;border-radius:9px;padding:9px;font-size:12px;line-height:1.5;color:#d7cce4}
+#dialog{min-height:42px;color:#f3e5bf;font-size:13px;line-height:1.4}
+#enemy{color:#ff9aa8} .bar{height:7px;background:#3a2530;border-radius:9px;overflow:hidden;margin-top:4px}.bar span{display:block;height:100%;background:#b9364b;width:100%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,43px);gap:4px;justify-content:center;align-items:center}
+#pad button{padding:4px;min-height:38px;font-size:18px;touch-action:none}
+footer{text-align:center;color:#796e87;font-size:10px;padding:4px 0 15px}
+@media(min-width:700px){main{grid-template-columns:1.25fr .75fr}#scene,.stats,.wide{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header><h1>♛ TRONO ETERNO</h1><div id="status">Nazarick · Mundo nuevo<br>Emperador Supremo</div></header>
+<main>
+<section class="panel stats">
+ <div class="stat">VIDA<b id="hp">100/100</b></div><div class="stat">MANÁ<b id="mp">100/100</b></div><div class="stat">NIVEL<b id="level">1</b></div><div class="stat">ORO<b id="gold">100</b></div>
+</section>
+<section id="scene">
+ <div class="scene-label" id="area">Gran Tumba de Nazarick</div>
+ <canvas id="game" width="720" height="390" aria-label="Mapa del juego"></canvas>
+</section>
+<section class="panel">
+ <h2>Crónica del soberano</h2><div id="dialog">Ainz, el Trono Eterno te espera. Tus guardianes aguardan una orden. Explora, habla o entra en combate.</div>
+ <div class="muted" style="margin-top:7px">Movimiento: usa las flechas o el control táctil. Acércate a los personajes y pulsa Hablar.</div>
+ <div id="pad" style="margin-top:9px">
+  <span></span><button data-move="up">▲</button><span></span>
+  <button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button>
+ </div>
+</section>
+<section class="panel">
+ <h2>Acciones del soberano</h2>
+ <div class="row">
+  <button class="primary" id="talk">Hablar / Interactuar</button><button id="attack">Ataque mágico</button><button id="summon">Invocar guardia</button>
+  <button id="transform">Forma suprema</button><button id="tame">Domar criatura</button><button id="world">Objeto mundial</button>
+  <button id="explore">Explorar región</button><button id="rest">Recuperar fuerzas</button><button id="save">Guardar partida</button>
+ </div>
+</section>
+<section class="panel">
+ <h2>Compañeros y enemigos</h2><div id="companions" class="muted">Albedo: lealtad absoluta · Demiurge: estratega · Cocytus: guerrero.</div>
+ <div id="enemy" style="margin-top:8px">No hay enemigos cerca.</div>
+ <div class="bar"><span id="enemybar" style="width:0%"></span></div>
+</section>
+<section class="panel">
+ <h2>Registro de acontecimientos</h2><div id="log">— El servidor de Nazarick ha despertado. —</div>
+</section>
+<footer>TRONO ETERNO · Aventura fantástica original inspirada en mundos de fantasía oscura. Prototipo jugable para navegador.</footer>
+</main>
+<script>
+(()=>{
+const c=document.getElementById('game'),ctx=c.getContext('2d');
+const $=id=>document.getElementById(id);
+let p={x:350,y:205,hp:100,mp:100,level:1,xp:0,gold:100,form:false,region:0};
+let enemy=null, pets=0, allies=['Albedo','Demiurge','Cocytus'],talked={},worldUsed=0;
+const regions=['Gran Tumba de Nazarick','Llanuras del Reino','Bosque de Tob','Ciudad fronteriza','Ruinas antiguas'];
+const npcs=[{name:'Albedo',x:430,y:145,color:'#eee2f4',line:'Mi señor… mi existencia entera está dedicada a usted. Ordene y haré temblar el mundo.'},{name:'Demiurge',x:270,y:130,color:'#b64b42',line:'He preparado varios planes, mi señor. Cada movimiento de nuestros enemigos puede convertirse en una ventaja.'},{name:'Cocytus',x:515,y:245,color:'#7bc7e8',line:'GRAN… SOBERANO. MI… ESPADA… ES… SUYA.'}];
+function log(s){$('log').innerHTML='› '+s+'<br>'+ $('log').innerHTML}
+function say(s){$('dialog').textContent=s}
+function stats(){$('hp').textContent=p.hp+'/100';$('mp').textContent=p.mp+'/100';$('level').textContent=p.level;$('gold').textContent=p.gold}
+function draw(){
+ ctx.clearRect(0,0,720,390);
+ let g=ctx.createLinearGradient(0,0,0,390);g.addColorStop(0,p.region===0?'#241b31':'#24382c');g.addColorStop(1,p.region===0?'#0c0a13':'#101b18');ctx.fillStyle=g;ctx.fillRect(0,0,720,390);
+ ctx.strokeStyle=p.region===0?'#493752':'#405b45';ctx.lineWidth=2;
+ for(let x=0;x<720;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,390);ctx.stroke()}
+ for(let y=0;y<390;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(720,y);ctx.stroke()}
+ // camino
+ ctx.fillStyle=p.region===0?'#302638':'#45513c';ctx.fillRect(0,175,720,90);
+ // trono / altar
+ ctx.fillStyle='#9b783c';ctx.fillRect(40,105,90,150);ctx.fillStyle='#211727';ctx.fillRect(53,118,64,120);ctx.fillStyle='#d9b45b';ctx.fillRect(74,92,22,24);
+ npcs.forEach(n=>{ctx.fillStyle=n.color;ctx.beginPath();ctx.arc(n.x,n.y,13,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(n.name,n.x,n.y-20)});
+ if(enemy){ctx.fillStyle='#d64c5c';ctx.beginPath();ctx.arc(enemy.x,enemy.y,16,0,Math.PI*2);ctx.fill();ctx.fillStyle='white';ctx.fillText(enemy.name,enemy.x,enemy.y-24)}
+ for(let i=0;i<pets;i++){ctx.fillStyle='#9cbd74';ctx.beginPath();ctx.arc(180+i*22,300,8,0,Math.PI*2);ctx.fill()}
+ ctx.fillStyle=p.form?'#f4d36b':'#b6a2d8';ctx.beginPath();ctx.arc(p.x,p.y,p.form?17:12,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#fff';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(p.form?'AINZ SUPREMO':'TÚ',p.x,p.y-23);
+ ctx.fillStyle='#d9b45b';ctx.font='12px system-ui';ctx.textAlign='left';ctx.fillText('WASD / FLECHAS · ACÉRCATE A LOS PERSONAJES',12,375);
+}
+function move(dx,dy){p.x=Math.max(20,Math.min(700,p.x+dx));p.y=Math.max(25,Math.min(350,p.y+dy));draw()}
+function nearest(){return npcs.map(n=>({...n,d:Math.hypot(n.x-p.x,n.y-p.y)})).sort((a,b)=>a.d-b.d)[0]}
+function spawn(){enemy={name:['Caballero corrupto','Bestia del bosque','Asesino errante','Gólem antiguo'][Math.floor(Math.random()*4)],hp:45+Math.floor(Math.random()*35),max:80,x:600,y:190};$('enemy').textContent='Enemigo: '+enemy.name+' · Vida: '+enemy.hp; $('enemybar').style.width=(enemy.hp/enemy.max*100)+'%';log('Una amenaza aparece: '+enemy.name+'.');draw()}
+function hit(){if(!enemy){spawn();say('Una presencia hostil se manifiesta. ¡Prepárate!');return}if(p.mp<12){say('No tienes maná suficiente.');return}p.mp-=12;let dmg=p.form?42:25;enemy.hp-=dmg;log('Tu hechizo oscuro inflige '+dmg+' de daño.');if(enemy.hp<=0){log('Victoria. Obtienes 35 de oro y experiencia.');p.gold+=35;p.xp+=40;enemy=null;if(p.xp>=p.level*80){p.xp=0;p.level++;say('¡Has subido al nivel '+p.level+'! Tu poder aumenta.')}else say('El enemigo ha sido derrotado. Nazarick prevalece.');$('enemy').textContent='No hay enemigos cerca.';$('enemybar').style.width='0%'}else{$('enemy').textContent='Enemigo: '+enemy.name+' · Vida: '+enemy.hp; $('enemybar').style.width=(enemy.hp/enemy.max*100)+'%';p.hp=Math.max(1,p.hp-7);say('El hechizo impacta. El enemigo contraataca.')}stats();draw()}
+$('talk').onclick=()=>{let n=nearest();if(n.d<95){let real=npcs.find(x=>x.name===n.name);say(real.line);talked[n.name]=true;log('Has hablado con '+n.name+'.');if(n.name==='Albedo')$('companions').textContent='Albedo renueva su juramento de lealtad absoluta. Demiurge y Cocytus esperan órdenes.'}else say('No hay nadie lo bastante cerca. Acércate a Albedo, Demiurge o Cocytus.')};
+$('attack').onclick=hit;
+$('summon').onclick=()=>{if(p.mp<20){say('Maná insuficiente para invocar.');return}p.mp-=20;pets++;stats();say('Un guardia invocado aparece para servirte. Invocaciones: '+pets+'.');log('Has invocado un guardia de Nazarick.');draw()};
+$('transform').onclick=()=>{p.form=!p.form;p.mp=Math.max(0,p.mp-10);say(p.form?'Tu aura se expande. Has adoptado tu forma suprema.':'Has vuelto a tu forma habitual.');log(p.form?'La forma suprema ha sido activada.':'Transformación desactivada.');draw();stats()};
+$('tame').onclick=()=>{if(p.mp<15){say('Necesitas 15 puntos de maná.');return}p.mp-=15;pets++;stats();say('Una criatura salvaje acepta tu dominio y se une a tu séquito.');log('Nueva criatura domada.');draw()};
+$('world').onclick=()=>{worldUsed++;if(enemy){enemy.hp=0;$('enemy').textContent='No hay enemigos cerca.';$('enemybar').style.width='0%';enemy=null;p.gold+=50;p.xp+=50;say('El Objeto Mundial distorsiona la realidad. La amenaza ha sido borrada.');log('Poder de un Objeto Mundial utilizado.')}else{p.hp=100;p.mp=100;say('El objeto altera las leyes del mundo y restaura tu energía.');log('El Objeto Mundial ha restaurado tu poder.')}stats();draw()};
+$('explore').onclick=()=>{p.region=(p.region+1)%regions.length;$('area').textContent=regions[p.region];p.x=350;p.y=205;enemy=null;$('enemy').textContent='No hay enemigos cerca.';$('enemybar').style.width='0%';say('Has viajado a '+regions[p.region]+'. Explora con cautela; el mundo no se arrodilla fácilmente.');log('Nueva región descubierta: '+regions[p.region]+'.');draw()};
+$('rest').onclick=()=>{p.hp=100;p.mp=100;stats();say('Te has recuperado. El poder vuelve a fluir.');log('Descanso completado.')};
+$('save').onclick=()=>{localStorage.setItem('tronoEternoSave',JSON.stringify({p,pets,allies,region:p.region}));say('Partida guardada en este navegador.');log('Progreso guardado.')};
+try{let s=JSON.parse(localStorage.getItem('tronoEternoSave'));if(s){p=s.p;pets=s.pets||0;stats();$('area').textContent=regions[p.region||0];log('Partida anterior recuperada.')}}catch(e){}
+document.querySelectorAll('[data-move]').forEach(b=>{let m=b.dataset.move,dx=m==='left'?-18:m==='right'?18:0,dy=m==='up'?-18:m==='down'?18:0;b.addEventListener('click',()=>move(dx,dy))});
+window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(['arrowup','w'].includes(k))move(0,-18);if(['arrowdown','s'].includes(k))move(0,18);if(['arrowleft','a'].includes(k))move(-18,0);if(['arrowright','d'].includes(k))move(18,0);if(k==='e')$('talk').click();if(k===' ')$('attack').click()});
+draw();stats();
+})();
+</script>
+</body>
+</html>
